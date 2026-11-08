@@ -595,7 +595,8 @@ got=0; out=$(printf '%s\n' main release/draft release/stable-x release-1.0.0 | "
 echo "- skills: greps de kickoff, adr, pr-open e dev-implementer"
 SK="$(cd "$(dirname "$0")/.." && pwd)"
 grep -q "release-base.sh" "$SK/skills/kickoff/SKILL.md" || fail "kickoff: não chama release-base.sh"
-[ "$(grep -c "for k in ('feature', 'start_date', 'end_date', 'phases')" "$SK/skills/kickoff/SKILL.md")" = 3 ] || fail "kickoff: os 3 seeds devem remover identidade"
+[ "$(grep -c "for k in ('feature', 'start_date', 'end_date', 'phases'" "$SK/skills/kickoff/SKILL.md")" = 2 ] || fail "kickoff: os 2 seeds (card e manual) devem remover identidade"
+! grep -qE "ado_id|linear_key" "$SK/skills/kickoff/SKILL.md" "$SK/skills/pr-open/SKILL.md" "$SK/skills/pr-status/SKILL.md" "$SK/skills/complete/SKILL.md" || fail "skills ainda citam ado_id/linear_key"
 grep -q "rev-parse --show-superproject-working-tree" "$SK/skills/adr/SKILL.md" || fail "adr: sem detecção de submódulo"
 grep -q "adr-candidates.md" "$SK/skills/adr/SKILL.md" || fail "adr: sem adr-candidates.md"
 grep -q "adr-candidates.md" "$SK/skills/complete/SKILL.md" || fail "complete: sem adr-candidates.md"
@@ -648,5 +649,39 @@ kill $SRV; wait $SRV 2>/dev/null || true
 grep -q -- "-b dev.claudesetup.claudeFlow" "$C/opened" || fail "to-app did not bring the app forward"
 case "$OUT" in "sessao 11111111 enviada"*) ;; *) fail "to-app output: $OUT" ;; esac
 env -u CLAUDE_CODE_SESSION_ID CLAUDE_HOME="$C/.claude" python3 "$BIN/to-app.py" 2>/dev/null && fail "to-app without a session must fail"
+
+echo "- tracker: org by root or explicit project, card ref per kind, ado env"
+C=$(tmp); mkdir -p "$C/.claude/workflow" "$C/rivet/app" "$C/lumen/app" "$C/loose" "$C/other"
+cat > "$C/.claude/workflow/.dashboard.json" <<JSON
+{"orgs": [
+  {"name": "RVT", "roots": ["$C/rivet"], "tracker": {"kind": "ado", "org": "Rivet Corp", "project": "Rivet App", "base": "release"}},
+  {"name": "Lumen", "roots": ["$C/lumen"], "tracker": {"kind": "jira", "site": "x.atlassian.net", "project": "LC", "email": "e"}},
+  {"name": "Bare", "roots": ["$C/other"]}
+ ],
+ "projects": [{"name": "loose", "path": "$C/loose", "org": "Lumen"}]}
+JSON
+trk() { CLAUDE_HOME="$C/.claude" python3 "$BIN/tracker.py" "$@"; }
+[ "$(trk resolve "$C/rivet/app" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["org"],d["tracker"]["kind"])')" = "RVT ado" ] || fail "resolve by root"
+[ "$(trk resolve "$C/loose" | python3 -c 'import json,sys;print(json.load(sys.stdin)["org"])')" = "Lumen" ] || fail "resolve by explicit project"
+[ "$(trk resolve "$C/other")" = '{"org": "Bare", "tracker": null}' ] || fail "org without tracker"
+[ "$(trk resolve /nowhere)" = '{"org": null, "tracker": null}' ] || fail "outside every org"
+[ "$(trk ref '#4821' "$C/rivet/app")" = '{"kind": "ado", "id": "4821", "url": "https://dev.azure.com/Rivet%20Corp/Rivet%20App/_workitems/edit/4821"}' ] || fail "ado ref"
+trk ref LC-1 "$C/rivet/app" >/dev/null 2>&1 && fail "a key is not an ADO card"
+[ "$(trk ref 77 "$C/lumen/app")" = '{"kind": "jira", "id": "LC-77", "url": "https://x.atlassian.net/browse/LC-77"}' ] || fail "jira number gets the project key"
+[ "$(trk ref lc-9 "$C/lumen/app" | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])')" = "LC-9" ] || fail "jira key uppercased"
+rc=0; trk ref 1 "$C/other" >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || fail "no tracker exits 2"
+[ "$(trk env "$C/rivet/app")" = "$(printf "export ADO_ORG='Rivet Corp'\nexport ADO_PROJECT='Rivet App'")" ] || fail "ado env"
+[ -z "$(trk env "$C/lumen/app")" ] || fail "jira has no env"
+
+echo "- pr-registry: register stores the card as tracker, or null without one"
+H=$(tmp); git -C "$H" init -q demo; mkdir -p "$H/.claude"; ln -s "$BIN" "$H/.claude/bin"
+(cd "$H/demo" && HOME="$H" CLAUDE_HOME="$H/.claude" bash "$BIN/pr-registry.sh" register 7 feat/x main "T" https://github.com/o/demo/pull/7 jira LC-1 https://x/browse/LC-1 >/dev/null)
+(cd "$H/demo" && HOME="$H" CLAUDE_HOME="$H/.claude" bash "$BIN/pr-registry.sh" register 8 feat/y main "U" https://github.com/o/demo/pull/8 >/dev/null)
+python3 -c "
+import json,sys
+prs={p['pr_number']:p for p in json.load(open(sys.argv[1]))['prs']}
+assert prs[7]['tracker']=={'kind':'jira','id':'LC-1','url':'https://x/browse/LC-1'}, prs[7]
+assert prs[8]['tracker'] is None and 'ado_id' not in prs[8], prs[8]
+" "$H/.claude/workflow/demo/prs.json" || fail "registry tracker"
 
 echo "OK"
