@@ -1959,4 +1959,30 @@ JSON
 bash "$G/gen.sh" >/dev/null 2>"$T/err" && fail "gen.sh with repo and no map must fail"
 grep -q "semmapa.json tem repo e o gate pr ficou sem map" "$T/err" || fail "gen.sh guard message: $(cat "$T/err")"
 
+echo "- eval-case: capture pins base/final, resets ladder state and picks the accepted tests as oracle"
+T=$(tmp); H=$(tmp); git -C "$T" init -q
+echo a > "$T/a.dart"; git -C "$T" add .; git -C "$T" -c user.email=t@t -c user.name=t commit -qm init
+BASE=$("$BIN/wf-checkpoint.sh" create "$T")
+mkdir -p "$T/test/helpers"; echo b > "$T/b.dart"; echo t > "$T/test/b_test.dart"; echo h > "$T/test/helpers/fake.dart"
+FINAL=$("$BIN/wf-checkpoint.sh" create "$T")
+C="$H/projects/p/history/2026-01-01_x"; R="$C/runs/impl-1"; mkdir -p "$R/checkpoints"
+echo "$FINAL" > "$R/checkpoints/T1.tree"; echo "# plan" > "$C/plan.md"; echo "# spec" > "$C/spec.md"
+cat > "$R/args.json" <<JSON
+{"project_path": "$T", "checkpoint": "$BASE", "stack_name": "flutter", "stack": {"name": "flutter", "source_ext": [".dart"]},
+ "tasks": [{"id": "T1", "complexity": "M", "tier0": "sonnet", "tier": "opus", "attempts": 3, "feedback": {"mode": "x"}}]}
+JSON
+echo '{"tasks": [{"id": "T1", "status": "done", "tier0": "sonnet", "tier": "opus", "attempts": 3, "escalations": [{}]}], "trace": [{"tokens_out": 10}]}' > "$R/result.json"
+: > "$R/events.jsonl"
+HOME="$H" python3 "$BIN/eval-case.py" capture --cycle "$C" --setup "true" >/dev/null || fail "capture"
+python3 - "$H/.claude/evals/cases/p_2026-01-01_x/case.json" "$BASE" "$FINAL" <<'PY' || fail "case.json"
+import json, sys
+c = json.load(open(sys.argv[1]))
+assert (c["base_tree"], c["final_tree"]) == (sys.argv[2], sys.argv[3]), c
+assert c["hidden_tests"] == ["test/b_test.dart"] and c["hidden_support"] == ["test/helpers/fake.dart"], c
+assert c["tasks"] == [{"id": "T1", "complexity": "M", "tier0": "sonnet"}], c["tasks"]
+assert c["setup"] == [{"cwd": ".", "cmd": ["true"]}] and c["baseline"]["tokens_out"] == 10, c
+PY
+[ "$(git -C "$T" rev-parse 'refs/evals/p_2026-01-01_x/base^{tree}')" = "$BASE" ] || fail "base ref"
+[ "$(git -C "$T" rev-parse 'refs/evals/p_2026-01-01_x/final^{tree}')" = "$FINAL" ] || fail "final ref"
+
 echo "OK"

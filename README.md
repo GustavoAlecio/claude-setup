@@ -62,6 +62,7 @@ Helper scripts used by skills and hooks:
 - `wf-event.py` — run event log and persistence of workflow results into `current.json`
 - `adr-index.py` — ADR index, next id, and `affects` matching
 - `routing-stats.py` — escalation stats per complexity × risk and tier0 overrides
+- `eval-case.py`, `eval-report.py` — capture archived cycles as replayable eval cases and compare variants (runner: `engine/eval.mjs`, see [docs/smart-flow.md](docs/smart-flow.md#evals))
 - `capture-metrics.sh` — capture per-cycle metrics
 - `pr-review.sh`, `pr-inspect.sh`, `pr-registry.sh` — `gh` PR helpers for Review Flow and `pr-status`
 - `tracker.py` — resolves the org's tracker for a repo and normalizes card IDs
