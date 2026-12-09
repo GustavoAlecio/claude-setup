@@ -99,7 +99,7 @@ class _SettingsPageState extends State<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(12, kTitleBarInset, 20, 8),
+            padding: const EdgeInsets.fromLTRB(kTrafficLightsInset, 8, 20, 8),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: c.border)),
             ),
@@ -109,7 +109,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   style: TextButton.styleFrom(foregroundColor: c.textSecondary),
                   onPressed: () => _back(config, projects),
                   icon: const Icon(Icons.arrow_back, size: 16),
-                  label: const Text('Voltar', style: TextStyle(fontSize: 12)),
+                  label: const Text('Voltar', style: TextStyle(fontSize: TextSize.label)),
                 ),
                 const SizedBox(width: 8),
                 Text('Configurações', style: Theme.of(context).textTheme.titleMedium),
@@ -254,7 +254,7 @@ class _NavItem extends StatelessWidget {
             softWrap: false,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: TextSize.body,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
               color: selected ? c.textPrimary : c.textSecondary,
             ),
@@ -279,8 +279,10 @@ class _SectionTitle extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.only(bottom: 10), child: Muted(text, size: 11));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+  );
 }
 
 /// When the pipeline stops for the user: read-only, one row per rule of `stopRules`.
@@ -301,7 +303,7 @@ class _StopSection extends StatelessWidget {
           padding: EdgeInsets.only(bottom: 10),
           child: Muted(
             'Vale para todos os projetos. O piloto automático (/auto no terminal) não muda estas paradas.',
-            size: 12,
+            size: TextSize.label,
           ),
         ),
         Panel(
@@ -317,11 +319,17 @@ class _StopSection extends StatelessWidget {
                     children: [
                       SizedBox(
                         width: 180,
-                        child: Text(rule.what, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        child: Text(
+                          rule.what,
+                          style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600),
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(rule.when, style: TextStyle(fontSize: 13, color: c.textSecondary)),
+                        child: Text(
+                          rule.when,
+                          style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+                        ),
                       ),
                     ],
                   ),
@@ -381,7 +389,9 @@ class _GlobalDefaultsState extends State<_GlobalDefaults> {
         children: [
           Row(
             children: [
-              const Expanded(child: Text('Modo das sessões novas', style: TextStyle(fontSize: 13))),
+              const Expanded(
+                child: Text('Modo das sessões novas', style: TextStyle(fontSize: TextSize.body)),
+              ),
               PermissionModeMenu(
                 key: const ValueKey('settings-permission-mode'),
                 mode: mode,
@@ -399,15 +409,24 @@ class _GlobalDefaultsState extends State<_GlobalDefaults> {
           ),
           const SizedBox(height: 6),
           if (mode == PermissionMode.bypassPermissions)
-            Text(permissionModeHint(mode), style: TextStyle(fontSize: 12, color: c.warn))
+            Text(
+              permissionModeHint(mode),
+              style: TextStyle(fontSize: TextSize.label, color: c.warn),
+            )
           else
-            Muted(permissionModeHint(mode), size: 12),
+            Muted(permissionModeHint(mode), size: TextSize.label),
           const SizedBox(height: 4),
-          const Muted('cada org pode ter o próprio modo; a sessão também; sessões abertas mantêm o modo', size: 11),
+          const Muted(
+            'cada org pode ter o próprio modo; a sessão também; sessões abertas mantêm o modo',
+            size: TextSize.caption,
+          ),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(_error!, style: TextStyle(fontSize: 12, color: c.fail)),
+              child: Text(
+                _error!,
+                style: TextStyle(fontSize: TextSize.label, color: c.fail),
+              ),
             ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
@@ -419,9 +438,9 @@ class _GlobalDefaultsState extends State<_GlobalDefaults> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Alerta sonoro', style: TextStyle(fontSize: 13)),
+                    Text('Alerta sonoro', style: TextStyle(fontSize: TextSize.body)),
                     SizedBox(height: 2),
-                    Muted('toca quando algo novo espera você', size: 12),
+                    Muted('toca quando algo novo espera você', size: TextSize.label),
                   ],
                 ),
               ),
@@ -441,7 +460,7 @@ class _GlobalDefaultsState extends State<_GlobalDefaults> {
               child: Text(
                 _soundError!,
                 key: const ValueKey('settings-alert-sound-error'),
-                style: TextStyle(fontSize: 12, color: c.fail),
+                style: TextStyle(fontSize: TextSize.label, color: c.fail),
               ),
             ),
         ],
@@ -492,7 +511,7 @@ class _GlobalBudgetState extends State<_GlobalBudget> {
             const Expanded(
               child: Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('Orçamento por ciclo', style: TextStyle(fontSize: 13)),
+                child: Text('Orçamento por ciclo', style: TextStyle(fontSize: TextSize.body)),
               ),
             ),
             SizedBox(
@@ -507,18 +526,21 @@ class _GlobalBudgetState extends State<_GlobalBudget> {
             const SizedBox(width: 8),
             TextButton(
               key: const ValueKey('settings-cycle-budget-save'),
-              style: TextButton.styleFrom(foregroundColor: c.accent),
               onPressed: valid && value != widget.budget ? () => _save(value) : null,
-              child: const Text('Salvar', style: TextStyle(fontSize: 12)),
+              child: const Text('Salvar', style: TextStyle(fontSize: TextSize.label)),
             ),
           ],
         ),
         const SizedBox(height: 4),
         const Muted(
           'o Fluxo avisa a partir de 80% e quando o custo das sessões do ciclo passa do valor; cada org pode ter o seu',
-          size: 11,
+          size: TextSize.caption,
         ),
-        if (_error case final error?) Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+        if (_error case final error?)
+          Text(
+            error,
+            style: TextStyle(fontSize: TextSize.label, color: c.fail),
+          ),
       ],
     );
   }
@@ -639,10 +661,9 @@ class _OrgsSectionState extends State<_OrgsSection> {
             Expanded(child: _SectionTitle(_Section.orgs.label, key: widget.anchor)),
             TextButton.icon(
               key: const ValueKey('settings-new-org-button'),
-              style: TextButton.styleFrom(foregroundColor: c.accent),
               onPressed: () => _select(null),
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('Nova org', style: TextStyle(fontSize: 12)),
+              label: const Text('Nova org', style: TextStyle(fontSize: TextSize.label)),
             ),
           ],
         ),
@@ -650,7 +671,7 @@ class _OrgsSectionState extends State<_OrgsSection> {
           padding: EdgeInsets.only(bottom: 12),
           child: Muted(
             'Uma org reúne os projetos das pastas dela. Os repositórios dentro delas aparecem sozinhos.',
-            size: 12,
+            size: TextSize.label,
           ),
         ),
         if (_adding)
@@ -698,7 +719,7 @@ class _OrgsSectionState extends State<_OrgsSection> {
                       style: TextButton.styleFrom(foregroundColor: c.textSecondary),
                       onPressed: () => _duplicate(org),
                       icon: const Icon(Icons.copy_all_outlined, size: 15),
-                      label: const Text('Duplicar', style: TextStyle(fontSize: 12)),
+                      label: const Text('Duplicar', style: TextStyle(fontSize: TextSize.label)),
                     ),
                     child: OrgForm(
                       globalMode: widget.config.permissionMode,
@@ -762,11 +783,11 @@ class _OrgRow extends StatelessWidget {
                           org.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600),
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Muted(countLabel(projects, 'projeto'), size: 11),
+                      Muted(countLabel(projects, 'projeto'), size: TextSize.caption),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -777,7 +798,7 @@ class _OrgRow extends StatelessWidget {
                           roots,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontFamily: monoFamily, fontSize: 11, color: c.textMuted),
+                          style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.caption, color: c.textMuted),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -786,7 +807,7 @@ class _OrgRow extends StatelessWidget {
                           summary,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: c.textSecondary),
+                          style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
                         ),
                       ),
                     ],
@@ -817,7 +838,7 @@ class _CardFrame extends StatelessWidget {
       color: selected ? c.elevated : c.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: selected ? c.accent : c.border, width: selected ? 1.5 : 1),
+        side: BorderSide(color: selected ? c.textSecondary : c.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -979,22 +1000,27 @@ class _ProjectsSectionState extends State<_ProjectsSection> {
           children: [
             Expanded(child: _SectionTitle(_Section.projects.label, key: widget.anchor)),
             TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: c.accent),
               onPressed: _picking ? null : _addProject,
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('Adicionar projeto', style: TextStyle(fontSize: 12)),
+              label: const Text('Adicionar projeto', style: TextStyle(fontSize: TextSize.label)),
             ),
           ],
         ),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(_error!, style: TextStyle(fontSize: 12, color: c.fail)),
+            child: Text(
+              _error!,
+              style: TextStyle(fontSize: TextSize.label, color: c.fail),
+            ),
           ),
         if (_notice != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(_notice!, style: TextStyle(fontSize: 12, color: c.warn)),
+            child: Text(
+              _notice!,
+              style: TextStyle(fontSize: TextSize.label, color: c.warn),
+            ),
           ),
         for (final org in orgs)
           if (org != kNoOrg || projectsInOrg(widget.projects, kNoOrg).isNotEmpty)
@@ -1007,15 +1033,15 @@ class _ProjectsSectionState extends State<_ProjectsSection> {
                     ? null
                     : TextButton.icon(
                         key: ValueKey('settings-add-project-$org'),
-                        style: TextButton.styleFrom(foregroundColor: c.accent),
                         onPressed: _picking ? null : () => _addProject(org: org),
                         icon: const Icon(Icons.add, size: 14),
-                        label: const Text('Adicionar', style: TextStyle(fontSize: 12)),
+                        label: const Text('Adicionar', style: TextStyle(fontSize: TextSize.label)),
                       ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (projectsInOrg(widget.projects, org).isEmpty) const Muted('nenhum projeto', size: 12),
+                    if (projectsInOrg(widget.projects, org).isEmpty)
+                      const Muted('nenhum projeto', size: TextSize.label),
                     for (final p in projectsInOrg(widget.projects, org))
                       _ProjectRow(
                         project: p,
@@ -1037,7 +1063,7 @@ class _ProjectsSectionState extends State<_ProjectsSection> {
         Panel(
           key: const ValueKey('settings-hidden'),
           child: hidden.isEmpty
-              ? const Muted('nenhum projeto oculto', size: 12)
+              ? const Muted('nenhum projeto oculto', size: TextSize.label)
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -1048,17 +1074,16 @@ class _ProjectsSectionState extends State<_ProjectsSection> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(name, style: const TextStyle(fontSize: 13)),
+                                Text(name, style: const TextStyle(fontSize: TextSize.body)),
                                 if (widget.config.projects.where((e) => e.name == name).firstOrNull?.path
                                     case final path?)
-                                  Mono(path, color: c.textMuted, size: 11),
+                                  Mono(path, color: c.textMuted, size: TextSize.caption),
                               ],
                             ),
                           ),
                           TextButton(
-                            style: TextButton.styleFrom(foregroundColor: c.accent),
                             onPressed: () => _write(unhideProject(name)),
-                            child: const Text('Reexibir', style: TextStyle(fontSize: 12)),
+                            child: const Text('Reexibir', style: TextStyle(fontSize: TextSize.label)),
                           ),
                         ],
                       ),
@@ -1102,18 +1127,24 @@ class _ProjectRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(project.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
-                Mono(project.path ?? 'sem pasta', color: c.textMuted, size: 11),
+                Text(
+                  project.name,
+                  style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w500),
+                ),
+                Mono(project.path ?? 'sem pasta', color: c.textMuted, size: TextSize.caption),
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
                     setup,
                     key: ValueKey('settings-project-setup-${project.name}'),
-                    style: TextStyle(fontSize: 11, color: c.textSecondary),
+                    style: TextStyle(fontSize: TextSize.caption, color: c.textSecondary),
                   ),
                 ),
                 if (outsideRoots)
-                  Text('pasta fora das pastas de ${project.org}', style: TextStyle(fontSize: 11, color: c.warn)),
+                  Text(
+                    'pasta fora das pastas de ${project.org}',
+                    style: TextStyle(fontSize: TextSize.caption, color: c.warn),
+                  ),
               ],
             ),
           ),
@@ -1132,7 +1163,7 @@ class _ProjectRow extends StatelessWidget {
                         width: 20,
                         child: org == project.org ? Icon(Icons.check, size: 14, color: c.accent) : null,
                       ),
-                      Text(org, style: const TextStyle(fontSize: 13)),
+                      Text(org, style: const TextStyle(fontSize: TextSize.body)),
                     ],
                   ),
                 ),
@@ -1142,7 +1173,10 @@ class _ProjectRow extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(project.org, style: TextStyle(fontSize: 12, color: c.textSecondary)),
+                  Text(
+                    project.org,
+                    style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+                  ),
                   Icon(Icons.arrow_drop_down, size: 16, color: c.textMuted),
                 ],
               ),
@@ -1151,7 +1185,7 @@ class _ProjectRow extends StatelessWidget {
           TextButton(
             style: TextButton.styleFrom(foregroundColor: c.textSecondary),
             onPressed: onHide,
-            child: const Text('Ocultar', style: TextStyle(fontSize: 12)),
+            child: const Text('Ocultar', style: TextStyle(fontSize: TextSize.label)),
           ),
         ],
       ),

@@ -57,7 +57,7 @@ class _MarkdownViewState extends State<MarkdownView> {
   Widget build(BuildContext context) {
     _disposeRecognizers();
     final c = context.colors;
-    final base = widget.style ?? TextStyle(fontSize: 13, height: 1.5, color: c.textPrimary);
+    final base = widget.style ?? TextStyle(fontSize: TextSize.body, height: 1.5, color: c.textPrimary);
     final builder = _Builder(c, base, widget.onLink, _recognizers);
     return SelectionArea(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: builder.flow(_nodes)),
@@ -208,7 +208,7 @@ class _Builder {
             padding: const EdgeInsets.all(10),
             child: Text(
               text,
-              style: TextStyle(fontFamily: monoFamily, fontSize: 12, height: 1.45, color: c.textPrimary),
+              style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, height: 1.45, color: c.textPrimary),
             ),
           ),
         ],

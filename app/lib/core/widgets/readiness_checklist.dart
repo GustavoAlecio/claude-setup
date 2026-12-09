@@ -10,6 +10,7 @@ import '../../data/sessions_repository.dart';
 import '../../engine/engine_supervisor.dart';
 import '../theme/app_colors.dart';
 import 'primitives.dart';
+import '../theme/app_theme.dart';
 
 /// First-use checklist: the local engine, Claude Code and `gh` logged in. Checked once the engine is up; "verificar
 /// de novo" re-asks past the engine's cache after the user logs in on a terminal.
@@ -68,12 +69,12 @@ class _ReadinessChecklistState extends State<ReadinessChecklist> {
             children: [
               Row(
                 children: [
-                  const Expanded(child: Muted('Antes de começar', size: 11)),
+                  const Expanded(child: Muted('Antes de começar', size: TextSize.caption)),
                   if (r != null)
                     TextButton(
-                      style: TextButton.styleFrom(foregroundColor: c.accent, visualDensity: VisualDensity.compact),
+                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                       onPressed: () => _check(fresh: true),
-                      child: const Text('verificar de novo', style: TextStyle(fontSize: 11)),
+                      child: const Text('verificar de novo', style: TextStyle(fontSize: TextSize.caption)),
                     ),
                 ],
               ),
@@ -145,10 +146,16 @@ class _Line extends StatelessWidget {
           const SizedBox(width: 6),
           SizedBox(
             width: 150,
-            child: Text(title, style: TextStyle(fontSize: 12, color: c.textPrimary)),
+            child: Text(
+              title,
+              style: TextStyle(fontSize: TextSize.label, color: c.textPrimary),
+            ),
           ),
           Expanded(
-            child: Text(detail, style: TextStyle(fontSize: 12, color: ok || pending ? c.textSecondary : c.warn)),
+            child: Text(
+              detail,
+              style: TextStyle(fontSize: TextSize.label, color: ok || pending ? c.textSecondary : c.warn),
+            ),
           ),
         ],
       ),

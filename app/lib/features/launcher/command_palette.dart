@@ -30,6 +30,7 @@ import '../../data/session_models.dart';
 import '../../data/sessions_repository.dart';
 import '../../engine/engine_config.dart';
 import 'kickoff_form.dart';
+import '../../core/theme/app_theme.dart';
 
 const _kickoffSkill = 'kickoff';
 
@@ -667,7 +668,7 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                         autofocus: true,
                         readOnly: _creating,
                         onChanged: _onChanged,
-                        style: const TextStyle(fontSize: 15),
+                        style: const TextStyle(fontSize: TextSize.title),
                         decoration: InputDecoration(
                           border: InputBorder.none,
                           hintText: switch (_mode) {
@@ -696,7 +697,7 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                                   padding: const EdgeInsets.only(right: 8),
                                   child: Center(
                                     widthFactor: 1,
-                                    child: Mono('/${_skill!.name}', color: c.accent, size: 14),
+                                    child: Mono('/${_skill!.name}', color: c.accent, size: TextSize.body),
                                   ),
                                 )
                               : Icon(
@@ -715,7 +716,10 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                     if (_error case final error?)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                        child: Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+                        child: Text(
+                          error,
+                          style: TextStyle(fontSize: TextSize.label, color: c.fail),
+                        ),
                       ),
                     if (_mode == _Mode.list) ...[
                       Divider(height: 1, color: c.border),
@@ -733,14 +737,17 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                               if (_skillsError case final error?)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                                  child: Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+                                  child: Text(
+                                    error,
+                                    style: TextStyle(fontSize: TextSize.label, color: c.fail),
+                                  ),
                                 ),
                               if (shortcuts.isNotEmpty) ...[
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                                   child: Muted(
                                     widget.target is OrgTarget ? 'Atalhos da org' : 'Atalhos do projeto',
-                                    size: 11,
+                                    size: TextSize.caption,
                                   ),
                                 ),
                                 ...shortcuts,
@@ -748,7 +755,7 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                               if (jumps.isNotEmpty) ...[
                                 const Padding(
                                   padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
-                                  child: Muted('Ir para', size: 11),
+                                  child: Muted('Ir para', size: TextSize.caption),
                                 ),
                                 ...jumps,
                               ],
@@ -769,7 +776,7 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                               _mode == _Mode.list
                                   ? 'Digite para buscar conversas, documentos e decisões · esc fecha'
                                   : '↵ iniciar · esc voltar · permissões na aba Conversas',
-                              size: 11,
+                              size: TextSize.caption,
                             ),
                           ),
                           if (_canStart) ...[
@@ -836,7 +843,7 @@ class _Item extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 13,
+        fontSize: TextSize.body,
         fontWeight: action ? FontWeight.w600 : null,
         color: onTap == null ? c.textMuted : c.textPrimary,
       ),
@@ -862,7 +869,7 @@ class _Item extends StatelessWidget {
                     detail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: action ? c.textSecondary : c.textMuted),
+                    style: TextStyle(fontSize: TextSize.label, color: action ? c.textSecondary : c.textMuted),
                   ),
                 ),
               ],

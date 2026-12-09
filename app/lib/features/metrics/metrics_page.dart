@@ -17,6 +17,7 @@ import '../../data/models.dart';
 import '../../data/session_reducer.dart';
 import '../flow/cycle_report_dialog.dart';
 import '../reference/reference_nav.dart';
+import '../../core/theme/app_theme.dart';
 
 class MetricsPage extends StatefulWidget {
   /// Built with `ValueKey(projectName)`: a project switch disposes this state, so a late answer for the
@@ -100,7 +101,7 @@ class _MetricsPageState extends State<MetricsPage> with RefreshLoop<MetricsPage>
             style: TextButton.styleFrom(foregroundColor: c.textSecondary),
             onPressed: refresh,
             icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('Recarregar', style: TextStyle(fontSize: 12)),
+            label: const Text('Recarregar', style: TextStyle(fontSize: TextSize.label)),
           ),
         ],
       ),
@@ -111,7 +112,7 @@ class _MetricsPageState extends State<MetricsPage> with RefreshLoop<MetricsPage>
     final metrics = _metrics;
     if (metrics == null) {
       return refreshFailed
-          ? const Center(child: Muted('não foi possível ler as métricas', size: 13))
+          ? const EmptyState('Não foi possível ler as métricas', error: true)
           : const SizedBox.shrink();
     }
     final cycles = metrics.cycles;
@@ -119,7 +120,10 @@ class _MetricsPageState extends State<MetricsPage> with RefreshLoop<MetricsPage>
     final routing = _routing ?? const Routing();
     final insight = metricsInsight(routing);
     Widget toggleLabel(String label) => Flexible(
-      child: Text(label, style: TextStyle(fontSize: 12.5, color: c.textSecondary)),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+      ),
     );
     return CustomScrollView(
       slivers: [
@@ -261,10 +265,13 @@ class _Insight extends StatelessWidget {
         children: [
           Text(
             title,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary),
+            style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600, color: c.textPrimary),
           ),
           const SizedBox(height: 6),
-          Text(detail, style: TextStyle(fontSize: 13, height: 1.45, color: c.textSecondary)),
+          Text(
+            detail,
+            style: TextStyle(fontSize: TextSize.body, height: 1.45, color: c.textSecondary),
+          ),
         ],
       ),
     );
@@ -292,10 +299,13 @@ class _Numbers extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: c.textPrimary),
+            style: TextStyle(fontSize: TextSize.display, fontWeight: FontWeight.w600, color: c.textPrimary),
           ),
           const SizedBox(height: 4),
-          Text(label, style: TextStyle(fontSize: 12, height: 1.35, color: c.textSecondary)),
+          Text(
+            label,
+            style: TextStyle(fontSize: TextSize.label, height: 1.35, color: c.textSecondary),
+          ),
         ],
       ),
     );
@@ -343,7 +353,7 @@ class _TokenCards extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Muted('Tokens por papel', size: 10),
+        const Muted('Tokens por papel', size: TextSize.caption),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -381,14 +391,14 @@ class _StatCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: c.textMuted),
+            style: TextStyle(fontSize: TextSize.caption, color: c.textMuted),
           ),
           const Spacer(),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: c.textPrimary),
+            style: TextStyle(fontSize: TextSize.heading, fontWeight: FontWeight.w600, color: c.textPrimary),
           ),
         ],
       ),
@@ -409,7 +419,10 @@ class _CycleRow extends StatelessWidget {
     final traced = cycle.hasTrace;
     String dash(Object v) => traced ? '$v' : '—';
     Widget cell(Widget child, double width) => SizedBox(width: width, child: child);
-    Widget text(String s) => Text(s, style: TextStyle(fontSize: 12, color: c.textSecondary));
+    Widget text(String s) => Text(
+      s,
+      style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+    );
     final notes = [
       if (!traced) 'sem trace',
       if (cycle.ignoredLines > 0) countLabel(cycle.ignoredLines, 'linha ignorada', 'linhas ignoradas'),
@@ -435,7 +448,7 @@ class _CycleRow extends StatelessWidget {
                       cycle.feature,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: c.textPrimary),
+                      style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w500, color: c.textPrimary),
                     ),
                   ),
                   cell(text(cycle.date ?? '—'), 90),
@@ -450,7 +463,10 @@ class _CycleRow extends StatelessWidget {
                       cycle.status == 'completed' ? 'concluído' : cycle.status,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: cycle.status == 'completed' ? c.pass : c.textSecondary),
+                      style: TextStyle(
+                        fontSize: TextSize.label,
+                        color: cycle.status == 'completed' ? c.pass : c.textSecondary,
+                      ),
                     ),
                     110,
                   ),
@@ -459,12 +475,9 @@ class _CycleRow extends StatelessWidget {
                         ? const SizedBox.shrink()
                         : TextButton(
                             key: ValueKey('metrics-report-${cycle.dir}'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: c.accent,
-                              visualDensity: VisualDensity.compact,
-                            ),
+                            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                             onPressed: () => showCycleReport(context, cycle),
-                            child: const Text('ver relatório', style: TextStyle(fontSize: 12)),
+                            child: const Text('ver relatório', style: TextStyle(fontSize: TextSize.label)),
                           ),
                     96,
                   ),
@@ -473,7 +486,10 @@ class _CycleRow extends StatelessWidget {
             ),
           ),
           if (notes.isNotEmpty)
-            Padding(padding: const EdgeInsets.only(left: 20, bottom: 6), child: Muted(notes.join(' · '), size: 11)),
+            Padding(
+              padding: const EdgeInsets.only(left: 20, bottom: 6),
+              child: Muted(notes.join(' · '), size: TextSize.caption),
+            ),
           if (expanded) _TaskRows(cycle: cycle),
         ],
       ),
@@ -502,7 +518,10 @@ class _TaskRows extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
-                  SizedBox(width: 200, child: Mono(t.key, color: c.textPrimary, size: 12)),
+                  SizedBox(
+                    width: 200,
+                    child: Mono(t.key, color: c.textPrimary, size: TextSize.label),
+                  ),
                   _TierPill(t.tier0),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -556,7 +575,10 @@ class _Bands extends StatelessWidget {
         if (error != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+            child: Text(
+              error,
+              style: TextStyle(fontSize: TextSize.label, color: c.fail),
+            ),
           )
         else if (routing.bands.isEmpty)
           const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Muted('rode /complete para gerar as faixas'))
@@ -611,7 +633,7 @@ class _BandRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: TextSize.body,
                 fontWeight: highlighted ? FontWeight.w600 : FontWeight.w400,
                 color: c.textPrimary,
               ),
@@ -638,7 +660,7 @@ class _BandRow extends StatelessWidget {
             child: Text(
               '${bandRowPercent(band)}%',
               textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textPrimary),
             ),
           ),
           SizedBox(
@@ -646,7 +668,7 @@ class _BandRow extends StatelessWidget {
             child: Text(
               '${band.passTier0} de ${band.n}',
               textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 12, color: c.textMuted),
+              style: TextStyle(fontSize: TextSize.label, color: c.textMuted),
             ),
           ),
         ],

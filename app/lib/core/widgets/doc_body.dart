@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/docs_repository.dart';
 import 'markdown_view.dart';
 import 'primitives.dart';
+import '../theme/app_theme.dart';
 
 /// Conteúdo de um documento já lido: markdown rolável, ou o aviso de arquivo grande/erro.
 class DocBody extends StatelessWidget {
@@ -20,7 +21,7 @@ class DocBody extends StatelessWidget {
       padding: padding,
       child: MarkdownView(text, onLink: onLink),
     ),
-    DocText(tooLarge: true) => const Center(child: Muted('arquivo grande demais', size: 13)),
-    DocText(:final error) => Center(child: Muted(error ?? 'não foi possível ler', size: 13)),
+    DocText(tooLarge: true) => const Center(child: Muted('arquivo grande demais', size: TextSize.body)),
+    DocText(:final error) => Center(child: Muted(error ?? 'não foi possível ler', size: TextSize.body)),
   };
 }
