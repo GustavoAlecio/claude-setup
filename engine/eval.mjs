@@ -9,7 +9,7 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { createLog } from "./log.mjs";
-import { loadWorkflow, sdkAgent } from "./workflow-runner.mjs";
+import { loadWorkflow, sdkAgent, shExec } from "./workflow-runner.mjs";
 
 const HOME = join(homedir(), ".claude");
 const BIN = join(HOME, "bin");
@@ -123,7 +123,7 @@ export async function runOne(c, variant, rep, outRoot, keep, log, sdkOverride) {
     };
     writeFileSync(join(runDir, "args.json"), JSON.stringify(args, null, 2));
     const wf = loadWorkflow("smart-implement", variant.workflow ? resolve(variant.workflow) : undefined);
-    result = await wf({ args, agent: sdk.agent, budget: sdk.budget, log });
+    result = await wf({ args, agent: sdk.agent, exec: sdk.exec || shExec({ cwd: () => wt, log }), budget: sdk.budget, log });
     writeFileSync(join(runDir, "result.json"), JSON.stringify(result, null, 2));
     gradeOut = grade(c, wt, cp, dir);
   } catch (e) {

@@ -79,12 +79,20 @@ Use o workflow `tot-plan` em vez de planejar sozinho quando **qualquer** um vale
 - estimativa > 8 arquivos impactados;
 - a spec pede uma decisão estrutural que merece ADR (estado, cache, sincronização real-time, navegação).
 
-Sem gatilho, siga para a seção 7. Com gatilho, anuncie em 1 linha ("Plano via ToT: <motivo>") e chame a ferramenta **Workflow** com `name: "tot-plan"` e `args`:
+Sem gatilho, siga para a seção 7. Com gatilho, anuncie em 1 linha ("Plano via ToT: <motivo>"). Grave os args abaixo com **Write** em `$WF_DIR/tot-plan-args.json` (JSON, nunca interpolado em shell) e rode com a ferramenta Bash **em background** (`run_in_background: true`):
+
+```bash
+bash ~/.claude/bin/wf-run.sh tot-plan --args-file "$WF_DIR/tot-plan-args.json" --out "$WF_DIR/tot-plan.json"
+```
+
+O runner executa o workflow fora do Workflow tool: os agentes são sessões do Agent SDK em modo `auto` (`--permission-mode acceptEdits` numa conta sem auto mode). O resultado vai para `$WF_DIR/tot-plan.json` e o custo por agente para `$WF_DIR/tot-plan.calls.json`.
+
+Args:
 ```json
 { "project_path": "<PROJECT_PATH>", "spec_path": "<WF_DIR>/spec.md", "plan_path": "<WF_DIR>/plan.md",
   "rules_dir": ".claude/rules", "adr_dir": "docs/adr", "lessons_path": "<se existir>" }
 ```
-Ao receber o resultado: grave-o inteiro em `$WF_DIR/tot-plan.json` (o `/complete` usa os `adr_candidates`; o resto é a trilha de auditoria dos juízes). Mostre em até 5 linhas:
+Quando o comando terminar (saída diferente de 0: mostre o fim do stderr e siga pela seção 7 sem ToT), o resultado inteiro está em `$WF_DIR/tot-plan.json` (o `/complete` usa os `adr_candidates`; o resto é a trilha de auditoria dos juízes). Mostre em até 5 linhas:
 - vencedor + placar por ângulo (+ `tie_break` se houver);
 - por juiz: escolha, nº de afirmações verificadas / refutadas (`agreement.claims_checked` / `claims_refuted`);
 - concordância: `same_winner` e o maior `total_spread`;

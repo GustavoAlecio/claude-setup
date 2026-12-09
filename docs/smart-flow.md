@@ -1,6 +1,6 @@
 # Smart Flow
 
-A staged workflow for non-trivial tasks. Planning stages are judgment work and run on a strong model with a human gate. Execution stages run as [dynamic workflows](https://code.claude.com/docs/en/workflows): each task starts on the cheapest model its complexity allows and escalates step by step when deterministic and LLM gates reject it.
+A staged workflow for non-trivial tasks. Planning stages are judgment work and run on a strong model with a human gate. Execution stages run the scripts in `workflows/` through `bin/wf-run.sh`, a runner in the engine that starts each agent as an Agent SDK session and runs the deterministic steps as plain commands: each task starts on the cheapest model its complexity allows and escalates step by step when deterministic and LLM gates reject it.
 
 ```
 kickoff ─► specify ─► challenge-spec ─► plan ─► tasks ─► implement ─► verify ─► complete
@@ -53,7 +53,7 @@ When a task is blocked, three independent `opus` agents diagnose it through diff
 
 | Gate | When | What | Who judges |
 |---|---|---|---|
-| **G0** | every attempt | autofix format, run codegen when `part` files are involved, analyze the changed files, run the task's tests (one flaky retry) | `bin/gate_g0.py`; the haiku agent only runs it and relays the JSON |
+| **G0** | every attempt | autofix format, run codegen when `part` files are involved, analyze the changed files, run the task's tests (one flaky retry) | `bin/gate_g0.py`, run as a command; no model sits between the gate and the ladder |
 | **G1** (task) | G0 passed | the task diff against `.claude/rules/`, matching ADRs, the plan and `CLAUDE.md` | the stack's `g1_task_reviewer` agent |
 | **G1** (cycle) | `/verify` | the whole cycle diff, one agent per reviewer in the stack profile; looks for cross-task problems | `g1_reviewers` |
 | **G2** | `/verify` | each acceptance criterion: PASS / PARTIAL / FAIL / UNTESTABLE, using tests plus the running app (dart MCP: `launch_app`, `flutter_driver`, `get_runtime_errors`) | `qa-flutter` |

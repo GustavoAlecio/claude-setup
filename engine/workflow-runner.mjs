@@ -1,3 +1,4 @@
+import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,11 +8,25 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 export function loadWorkflow(name, file = join(ROOT, "workflows", `${name}.js`)) {
   const src = readFileSync(file, "utf8").replace("export const meta", "const meta");
-  const fn = new AsyncFunction("args", "budget", "agent", "parallel", "pipeline", "log", "phase", "workflow", src);
-  return ({ args, agent, workflow = async () => null, log = () => {}, budget = { spent: () => 0, total: null, remaining: () => Infinity } }) => {
+  const fn = new AsyncFunction("args", "budget", "agent", "parallel", "pipeline", "log", "phase", "workflow", "exec", src);
+  return ({ args, agent, exec, workflow = async () => null, log = () => {}, budget = { spent: () => 0, total: null, remaining: () => Infinity } }) => {
     const parallel = (thunks) => Promise.all(thunks.map((t) => t().catch(() => null)));
-    return fn(args, budget, agent, parallel, null, log, () => {}, workflow);
+    return fn(args, budget, agent, parallel, null, log, () => {}, workflow, exec);
   };
+}
+
+// exec() for the deterministic steps (G0, rollback): no model relays a script's output. Never throws: the workflow
+// reads the exit code.
+export function shExec({ cwd, signal, log = () => {} }) {
+  return (cmd, o = {}) =>
+    new Promise((resolve) => {
+      const started = Date.now();
+      execFile("/bin/bash", ["-c", cmd], { cwd: typeof cwd === "function" ? cwd() : cwd, maxBuffer: 64 << 20, signal }, (err, stdout, stderr) => {
+        const code = err ? (typeof err.code === "number" ? err.code : 1) : 0;
+        log(`${o.label || "exec"}: exit ${code} (${Date.now() - started}ms)`);
+        resolve({ code, stdout: String(stdout), stderr: String(stderr || err?.message || "") });
+      });
+    });
 }
 
 export function agentBody(type, dir) {
@@ -20,7 +35,7 @@ export function agentBody(type, dir) {
 
 // agent() for workflows outside the Workflow tool. Same contract the scripts rely on: null without throwing only
 // for a stop or an API error; any other failure throws, so the workflow judges it as a missing result.
-export function sdkAgent({ cwd, agentsDir = join(ROOT, "agents"), modelMap = {}, roleModels = {}, permissionMode = "bypassPermissions", env = {}, queryFn, log = () => {} }) {
+export function sdkAgent({ cwd, agentsDir = join(ROOT, "agents"), modelMap = {}, roleModels = {}, permissionMode = "bypassPermissions", env = {}, abortController, queryFn, log = () => {} }) {
   let outTokens = 0;
   let cost = 0;
   const calls = [];
@@ -37,6 +52,7 @@ export function sdkAgent({ cwd, agentsDir = join(ROOT, "agents"), modelMap = {},
       env: { ...process.env, ...env },
       ...(o.schema ? { outputFormat: { type: "json_schema", schema: o.schema } } : {}),
       ...(o.effort ? { effort: o.effort } : {}),
+      ...(abortController ? { abortController } : {}),
     };
     const started = Date.now();
     const run = queryFn || (await import("@anthropic-ai/claude-agent-sdk")).query;
