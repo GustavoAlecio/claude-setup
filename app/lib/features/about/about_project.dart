@@ -11,6 +11,7 @@ import '../../data/inventory_repository.dart';
 import '../../data/models.dart';
 import '../../data/orgs.dart';
 import 'about_widgets.dart';
+import '../../core/theme/app_theme.dart';
 
 class AboutProject extends StatefulWidget {
   const AboutProject({super.key, required this.routeProject, required this.generation});
@@ -55,7 +56,7 @@ class _AboutProjectState extends State<AboutProject> {
       children: [
         Row(
           children: [
-            Muted('org $org', size: 12),
+            Muted('org $org', size: TextSize.label),
             const SizedBox(width: 16),
             if (selected == null)
               const Muted('nenhum projeto')
@@ -64,7 +65,7 @@ class _AboutProjectState extends State<AboutProject> {
                 key: const ValueKey('about-project-picker'),
                 value: selected.name,
                 isDense: true,
-                style: TextStyle(fontSize: 13, color: context.colors.textPrimary),
+                style: TextStyle(fontSize: TextSize.body, color: context.colors.textPrimary),
                 items: [for (final p in visible) DropdownMenuItem(value: p.name, child: Text(p.name))],
                 onChanged: (name) => setState(() => _picked = name),
               ),
@@ -72,7 +73,7 @@ class _AboutProjectState extends State<AboutProject> {
         ),
         if (selected != null) ...[
           const SizedBox(height: 6),
-          Mono(selected.path ?? 'sem path', color: context.colors.textMuted, size: 11),
+          Mono(selected.path ?? 'sem path', color: context.colors.textMuted, size: TextSize.caption),
           FutureBuilder<ProjectInventory>(
             future: _load(selected),
             builder: (context, snapshot) {
@@ -115,7 +116,10 @@ class _ProjectSections extends StatelessWidget {
                   if (r.error != null)
                     ErrorText(r.error!)
                   else if (r.summary.isNotEmpty)
-                    Text(r.summary, style: TextStyle(fontSize: 12, color: c.textSecondary)),
+                    Text(
+                      r.summary,
+                      style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+                    ),
                 ],
               ),
             ),
@@ -129,7 +133,9 @@ class _ProjectSections extends StatelessWidget {
                   : Row(
                       children: [
                         SizedBox(width: 48, child: Mono(a.id)),
-                        Expanded(child: Text(a.title, style: const TextStyle(fontSize: 13))),
+                        Expanded(
+                          child: Text(a.title, style: const TextStyle(fontSize: TextSize.body)),
+                        ),
                         Pill(label: a.status, color: adrStatusColor(c, a.status), dot: false),
                       ],
                     ),
@@ -137,7 +143,10 @@ class _ProjectSections extends StatelessWidget {
           const SectionTitle('Workflows do projeto'),
           if (data.workflows.isEmpty) const Muted('nenhum: rodam os de ~/.claude/workflows'),
           if (data.workflows.isNotEmpty)
-            const Muted('.claude/workflows do repo; têm precedência sobre o pessoal de mesmo nome', size: 11),
+            const Muted(
+              '.claude/workflows do repo; têm precedência sobre o pessoal de mesmo nome',
+              size: TextSize.caption,
+            ),
           for (final w in data.workflows)
             Padding(
               key: ValueKey('about-project-workflow-${w.path}'),
@@ -149,13 +158,16 @@ class _ProjectSections extends StatelessWidget {
                   if (w.meta.error != null)
                     ErrorText(w.meta.error!)
                   else if (w.meta.description.isNotEmpty)
-                    Text(w.meta.description, style: TextStyle(fontSize: 12, color: c.textSecondary)),
+                    Text(
+                      w.meta.description,
+                      style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+                    ),
                 ],
               ),
             ),
           if (data.ladder case final ladder?) ...[
             const SizedBox(height: 8),
-            const Muted('escada efetiva neste projeto', size: 11),
+            const Muted('escada efetiva neste projeto', size: TextSize.caption),
             if (ladder.error != null) ErrorText(ladder.error!),
             if (ladder.tiers.isNotEmpty)
               Mono(ladder.tiers.join(' → '), key: const ValueKey('about-project-ladder'), color: c.textPrimary),
@@ -164,7 +176,10 @@ class _ProjectSections extends StatelessWidget {
         const SectionTitle('Lessons'),
         if (data.lessons.isEmpty) const Muted('nenhuma'),
         for (final l in data.lessons)
-          InlineMarkdown('- $l', style: TextStyle(fontSize: 12, height: 1.5, color: c.textSecondary)),
+          InlineMarkdown(
+            '- $l',
+            style: TextStyle(fontSize: TextSize.label, height: 1.5, color: c.textSecondary),
+          ),
         const SectionTitle('Routing'),
         if (routing.error != null) ErrorText(routing.error!),
         _RoutingTable(routing: routing),
@@ -181,11 +196,11 @@ class _RoutingTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final style = TextStyle(fontSize: 12, color: c.textSecondary);
+    final style = TextStyle(fontSize: TextSize.label, color: c.textSecondary);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Muted('faixas', size: 11),
+        const Muted('faixas', size: TextSize.caption),
         if (routing.bands.isEmpty) const Muted('nenhuma'),
         for (final b in routing.bands)
           Text(
@@ -195,7 +210,7 @@ class _RoutingTable extends StatelessWidget {
             style: style,
           ),
         const SizedBox(height: 8),
-        const Muted('ajustes manuais da escada', size: 11),
+        const Muted('ajustes manuais da escada', size: TextSize.caption),
         if (routing.overrides.isEmpty) const Muted('nenhum'),
         for (final MapEntry(:key, :value) in routing.overrides.entries) Mono('$key → $value'),
       ],

@@ -29,6 +29,7 @@ import '../settings/add_project.dart';
 import '../launcher/command_palette.dart';
 import '../launcher/kickoff_form.dart';
 import 'shell_scope.dart';
+import '../../core/theme/app_theme.dart';
 
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key, required this.scope, required this.tab, required this.child});
@@ -251,7 +252,10 @@ class _Sidebar extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 8), child: Muted('Projetos', size: 11)),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Muted('Projetos', size: TextSize.caption),
+          ),
           Expanded(
             child: visible.isEmpty
                 ? Padding(
@@ -260,19 +264,15 @@ class _Sidebar extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Muted('nenhum projeto em $org ainda', size: 11),
+                        Muted('nenhum projeto em $org ainda', size: TextSize.caption),
                         const SizedBox(height: 4),
                         if (config case final config? when org != kNoOrg)
                           TextButton.icon(
                             key: const ValueKey('sidebar-add-project'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: c.accent,
-                              padding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
-                            ),
+                            style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
                             onPressed: () => addProjectToOrg(context, org, config),
                             icon: const Icon(Icons.add, size: 14),
-                            label: const Text('Adicionar projeto', style: TextStyle(fontSize: 12)),
+                            label: const Text('Adicionar projeto', style: TextStyle(fontSize: TextSize.label)),
                           ),
                       ],
                     ),
@@ -306,7 +306,7 @@ class _Sidebar extends StatelessWidget {
                   ),
                   onPressed: () => context.go('/settings'),
                   icon: const Icon(Icons.settings_outlined, size: 15),
-                  label: const Text('Configurações', style: TextStyle(fontSize: 12)),
+                  label: const Text('Configurações', style: TextStyle(fontSize: TextSize.label)),
                 ),
               ),
               _FooterIcon(
@@ -385,13 +385,15 @@ class _OrgHeader extends StatelessWidget {
               children: [
                 SizedBox(width: 16, child: name == org ? Icon(Icons.check, size: 14, color: c.accent) : null),
                 const SizedBox(width: 8),
-                Expanded(child: Text(name, style: const TextStyle(fontSize: 13))),
+                Expanded(
+                  child: Text(name, style: const TextStyle(fontSize: TextSize.body)),
+                ),
                 if (pendingInOrg(sessions, projects, config, name) + decisionsInOrg(projects, name, sessions)
                     case final n when n > 0) ...[
                   _CountBadge(n),
                   const SizedBox(width: 8),
                 ],
-                if (i < 9) Mono('⌘${i + 1}', color: c.textMuted, size: 11),
+                if (i < 9) Mono('⌘${i + 1}', color: c.textMuted, size: TextSize.caption),
               ],
             ),
           ),
@@ -404,8 +406,10 @@ class _OrgHeader extends StatelessWidget {
             child: Row(
               children: [
                 const SizedBox(width: 24),
-                const Expanded(child: Text('Nova atividade na org', style: TextStyle(fontSize: 13))),
-                Mono('⌘⇧K', color: c.textMuted, size: 11),
+                const Expanded(
+                  child: Text('Nova atividade na org', style: TextStyle(fontSize: TextSize.body)),
+                ),
+                Mono('⌘⇧K', color: c.textMuted, size: TextSize.caption),
               ],
             ),
           ),
@@ -415,8 +419,10 @@ class _OrgHeader extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 24),
-              const Expanded(child: Text('Configurações', style: TextStyle(fontSize: 13))),
-              Mono('⌘,', color: c.textMuted, size: 11),
+              const Expanded(
+                child: Text('Configurações', style: TextStyle(fontSize: TextSize.body)),
+              ),
+              Mono('⌘,', color: c.textMuted, size: TextSize.caption),
             ],
           ),
         ),
@@ -426,8 +432,10 @@ class _OrgHeader extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 24),
-              const Expanded(child: Text('Como funciona', style: TextStyle(fontSize: 13))),
-              Mono('⌘I', color: c.textMuted, size: 11),
+              const Expanded(
+                child: Text('Como funciona', style: TextStyle(fontSize: TextSize.body)),
+              ),
+              Mono('⌘I', color: c.textMuted, size: TextSize.caption),
             ],
           ),
         ),
@@ -446,7 +454,7 @@ class _OrgHeader extends StatelessWidget {
                 key: const ValueKey('current-org'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600),
               ),
             ),
             if (total > 0) ...[_CountBadge(total, key: const ValueKey('org-pending')), const SizedBox(width: 6)],
@@ -474,7 +482,7 @@ class _CountBadge extends StatelessWidget {
       decoration: BoxDecoration(color: c.warn, borderRadius: BorderRadius.circular(9)),
       child: Text(
         '$count',
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: c.canvas),
+        style: TextStyle(fontSize: TextSize.caption, fontWeight: FontWeight.w600, color: c.canvas),
       ),
     );
   }
@@ -511,13 +519,12 @@ class _HiddenBanner extends StatelessWidget {
           Expanded(
             child: Text(
               'Projeto oculto: não aparece na barra lateral nem conta nos avisos.',
-              style: TextStyle(fontSize: 12, color: c.textSecondary),
+              style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
             ),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: c.accent),
             onPressed: () => _unhide(context),
-            child: const Text('Reexibir', style: TextStyle(fontSize: 12)),
+            child: const Text('Reexibir', style: TextStyle(fontSize: TextSize.label)),
           ),
         ],
       ),
@@ -560,7 +567,7 @@ class _ProjectTile extends StatelessWidget {
                         project.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w500),
                       ),
                     ),
                     if (pending > 0) ...[
@@ -647,19 +654,18 @@ class _EngineFooter extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
                 ),
               ),
               if (state.status == EngineStatus.stopped)
                 TextButton(
                   style: TextButton.styleFrom(
-                    foregroundColor: c.accent,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     minimumSize: const Size(0, 24),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   onPressed: () => SessionsScope.engineOf(context).restart(),
-                  child: const Text('Reiniciar', style: TextStyle(fontSize: 12)),
+                  child: const Text('Reiniciar', style: TextStyle(fontSize: TextSize.label)),
                 ),
             ],
           ),
@@ -676,7 +682,7 @@ class _EngineFooter extends StatelessWidget {
                         child: SelectableText(
                           errorText,
                           maxLines: 2,
-                          style: TextStyle(fontSize: 11, color: c.textMuted),
+                          style: TextStyle(fontSize: TextSize.caption, color: c.textMuted),
                         ),
                       ),
                     if (state.stderrTail.isNotEmpty)
@@ -685,16 +691,15 @@ class _EngineFooter extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.max,
                           children: [
-                            Expanded(child: Muted('stderr: ${state.stderrTail.last}', size: 11)),
+                            Expanded(child: Muted('stderr: ${state.stderrTail.last}', size: TextSize.caption)),
                             TextButton(
                               style: TextButton.styleFrom(
-                                foregroundColor: c.accent,
                                 padding: const EdgeInsets.symmetric(horizontal: 6),
                                 minimumSize: const Size(0, 24),
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                               onPressed: () => _showStderrDialog(context, state.stderrTail),
-                              child: const Text('ver detalhes', style: TextStyle(fontSize: 11)),
+                              child: const Text('ver detalhes', style: TextStyle(fontSize: TextSize.caption)),
                             ),
                           ],
                         ),
@@ -720,7 +725,7 @@ class _EngineFooter extends StatelessWidget {
           child: SingleChildScrollView(
             child: SelectableText(
               stderr.join('\n'),
-              style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: c.textSecondary),
+              style: TextStyle(fontSize: TextSize.caption, fontFamily: 'monospace', color: c.textSecondary),
             ),
           ),
         ),
@@ -795,7 +800,12 @@ class _TopBar extends StatelessWidget {
                       ),
                       if (cycle.tracker case final tracker? when constraints.maxWidth >= _trackerMinWidth) ...[
                         const SizedBox(width: 10),
-                        Mono(tracker, key: const ValueKey('header-tracker'), color: c.textMuted, size: 11),
+                        Mono(
+                          tracker,
+                          key: const ValueKey('header-tracker'),
+                          color: c.textMuted,
+                          size: TextSize.caption,
+                        ),
                       ],
                     ],
                   ],
@@ -820,8 +830,7 @@ class _TopBar extends StatelessWidget {
                   foregroundColor: c.textPrimary,
                   side: BorderSide(color: c.borderStrong),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                  textStyle: const TextStyle(fontSize: TextSize.label, fontWeight: FontWeight.w500),
                 ),
                 onPressed: paletteProject == null ? null : () => showKickoffForm(context, paletteProject),
                 icon: const Icon(Icons.rocket_launch_outlined, size: 15),
@@ -832,11 +841,8 @@ class _TopBar extends StatelessWidget {
             FilledButton.icon(
               key: const ValueKey('header-palette'),
               style: FilledButton.styleFrom(
-                backgroundColor: c.accent,
-                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                textStyle: const TextStyle(fontSize: TextSize.label, fontWeight: FontWeight.w500),
               ),
               onPressed: () => showCommandPalette(context, ProjectTarget(paletteProject)),
               icon: const Icon(Icons.play_arrow_rounded, size: 16),
@@ -918,8 +924,7 @@ class _OrgTopBar extends StatelessWidget {
                 foregroundColor: c.textPrimary,
                 side: BorderSide(color: c.borderStrong),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                textStyle: const TextStyle(fontSize: TextSize.label, fontWeight: FontWeight.w500),
               ),
               onPressed: onResolve,
               child: const Text('Resolver uma por vez  ⌘J'),
@@ -929,11 +934,8 @@ class _OrgTopBar extends StatelessWidget {
           if (known)
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: c.accent,
-                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                textStyle: const TextStyle(fontSize: TextSize.label, fontWeight: FontWeight.w500),
               ),
               onPressed: onNewActivity,
               icon: const Icon(Icons.play_arrow_rounded, size: 16),
@@ -1134,13 +1136,16 @@ class _NavTile extends StatelessWidget {
               Icon(icon, size: 14, color: c.textSecondary),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                child: Text(
+                  label,
+                  style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w500),
+                ),
               ),
               if (pending > 0)
                 Text(
                   '$pending',
                   key: const ValueKey('sidebar-home-count'),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.warn),
+                  style: TextStyle(fontSize: TextSize.label, fontWeight: FontWeight.w600, color: c.warn),
                 ),
             ],
           ),
@@ -1177,13 +1182,12 @@ class _UnknownProjectBanner extends StatelessWidget {
             child: Text(
               '$name não é um projeto das suas orgs. As revisões dele aparecem em PRs; para rodar o Fluxo, '
               'Kickoff ou conversas aqui, adicione a pasta em Configurações.',
-              style: TextStyle(fontSize: 12, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.label, color: c.textPrimary),
             ),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: c.accent),
             onPressed: () => context.go('/settings'),
-            child: const Text('Configurações', style: TextStyle(fontSize: 12)),
+            child: const Text('Configurações', style: TextStyle(fontSize: TextSize.label)),
           ),
         ],
       ),

@@ -82,12 +82,12 @@ class AboutStart extends StatelessWidget {
                 const Muted(
                   'O Claude Flow roda agentes nos seus repositórios e mostra o que cada um está fazendo, o que espera por '
                   'você e o que já está pronto, em todas as orgs.',
-                  size: 13,
+                  size: TextSize.body,
                 ),
                 const SizedBox(height: 20),
                 const ReadinessChecklist(),
                 const SizedBox(height: 24),
-                const Muted('EM 5 PASSOS', size: 10),
+                const Muted('EM 5 PASSOS', size: TextSize.caption),
                 const SizedBox(height: 8),
                 for (final (i, (title, text)) in _steps.indexed)
                   Padding(
@@ -100,16 +100,25 @@ class AboutStart extends StatelessWidget {
                           height: 24,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.15), shape: BoxShape.circle),
-                          child: Text('${i + 1}', style: TextStyle(fontSize: 12, color: c.accent)),
+                          child: Text(
+                            '${i + 1}',
+                            style: TextStyle(fontSize: TextSize.label, color: c.accent),
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                              Text(
+                                title,
+                                style: const TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600),
+                              ),
                               const SizedBox(height: 2),
-                              Text(text, style: TextStyle(fontSize: 13, color: c.textSecondary, height: 1.4)),
+                              Text(
+                                text,
+                                style: TextStyle(fontSize: TextSize.body, color: c.textSecondary, height: 1.4),
+                              ),
                             ],
                           ),
                         ),
@@ -117,7 +126,7 @@ class AboutStart extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(height: 16),
-                const Muted('Atalhos', size: 11),
+                const Muted('Atalhos', size: TextSize.caption),
                 const SizedBox(height: 8),
                 for (final (keys, what) in _shortcuts)
                   Padding(
@@ -128,17 +137,20 @@ class AboutStart extends StatelessWidget {
                           width: 110,
                           child: Text(
                             keys,
-                            style: TextStyle(fontFamily: monoFamily, fontSize: 12, color: c.textPrimary),
+                            style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: c.textPrimary),
                           ),
                         ),
                         Expanded(
-                          child: Text(what, style: TextStyle(fontSize: 13, color: c.textSecondary)),
+                          child: Text(
+                            what,
+                            style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+                          ),
                         ),
                       ],
                     ),
                   ),
                 const SizedBox(height: 20),
-                const Muted('Glossário', size: 10),
+                const Muted('Glossário', size: TextSize.caption),
                 const SizedBox(height: 8),
                 for (final (term, meaning) in _glossary)
                   Padding(
@@ -156,7 +168,7 @@ class AboutStart extends StatelessWidget {
                           ),
                         ],
                       ),
-                      style: const TextStyle(fontSize: 13, height: 1.4),
+                      style: const TextStyle(fontSize: TextSize.body, height: 1.4),
                     ),
                   ),
                 const SizedBox(height: 20),
@@ -164,7 +176,7 @@ class AboutStart extends StatelessWidget {
                   EngineState(status: EngineStatus.ok, :final versionWarning) =>
                     'Serviço local rodando${versionWarning == null ? '' : ' · $versionWarning'}',
                   _ => 'Serviço local iniciando ou parado: veja o rodapé da barra lateral',
-                }, size: 11),
+                }, size: TextSize.caption),
               ],
             ),
           ),

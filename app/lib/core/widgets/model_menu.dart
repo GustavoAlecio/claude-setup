@@ -101,13 +101,16 @@ class _ModelMenuState extends State<ModelMenu> {
           const PopupMenuItem(
             value: _kDefault,
             height: 36,
-            child: Text('modelo padrão', style: TextStyle(fontSize: 13)),
+            child: Text('modelo padrão', style: TextStyle(fontSize: TextSize.body)),
           ),
         if (models == null)
           PopupMenuItem(
             enabled: false,
             height: 36,
-            child: Text(_error ?? 'carregando modelos…', style: TextStyle(fontSize: 12, color: c.textMuted)),
+            child: Text(
+              _error ?? 'carregando modelos…',
+              style: TextStyle(fontSize: TextSize.label, color: c.textMuted),
+            ),
           )
         else
           for (final m in models)
@@ -118,15 +121,15 @@ class _ModelMenuState extends State<ModelMenu> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(m.label, style: const TextStyle(fontSize: 13)),
+                  Text(m.label, style: const TextStyle(fontSize: TextSize.body)),
                   Text(
                     m.id,
-                    style: TextStyle(fontFamily: monoFamily, fontSize: 10, color: c.textMuted),
+                    style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.caption, color: c.textMuted),
                   ),
                   if (m.quota case final quota?)
                     Text(
                       quota.label(DateTime.now()),
-                      style: TextStyle(fontSize: 10, color: quota.exhausted ? c.warn : c.textSecondary),
+                      style: TextStyle(fontSize: TextSize.caption, color: quota.exhausted ? c.warn : c.textSecondary),
                     ),
                 ],
               ),
@@ -145,7 +148,7 @@ class _ModelMenuState extends State<ModelMenu> {
                 _label(widget.model),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: tint, fontSize: 11, fontFamily: monoFamily),
+                style: TextStyle(color: tint, fontSize: TextSize.caption, fontFamily: monoFamily),
               ),
             ),
             Icon(Icons.arrow_drop_down, size: 14, color: enabled ? tint : c.textMuted),

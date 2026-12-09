@@ -21,6 +21,7 @@ import '../../data/orgs.dart';
 import '../../data/session_models.dart';
 import '../../data/time_text.dart';
 import '../../engine/engine_config.dart';
+import '../../core/theme/app_theme.dart';
 
 const _logName = 'InboxHomePage';
 
@@ -89,7 +90,8 @@ class _InboxHomePageState extends State<InboxHomePage> {
       _ => const <(String, PullRequest)>[],
     };
     final queue = orgQueue(org, sessions, projects, config);
-    final rows = inboxRows(org, queue.waiting, prs, projects);
+    final rows = inboxRows(org, queue.waiting, const [], projects);
+    final prRows = inboxRows(org, const [], prs, projects);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       children: [
@@ -100,7 +102,7 @@ class _InboxHomePageState extends State<InboxHomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Waiting(rows),
+                _Waiting(rows, prRows),
                 if (reviews.isNotEmpty) ...[const SizedBox(height: 28), _Review(org, reviews)],
                 if (queue.running.isNotEmpty || queue.cycles.isNotEmpty || queue.done.isNotEmpty) ...[
                   const SizedBox(height: 28),
@@ -129,7 +131,11 @@ class _SectionTitle extends StatelessWidget {
       children: [
         Text(
           title,
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: color ?? context.colors.textPrimary),
+          style: TextStyle(
+            fontSize: TextSize.title,
+            fontWeight: FontWeight.w600,
+            color: color ?? context.colors.textPrimary,
+          ),
         ),
         if (trailing case final trailing?) ...[const SizedBox(width: 10), trailing],
       ],
@@ -138,13 +144,19 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _Waiting extends StatelessWidget {
-  const _Waiting(this.rows);
+  const _Waiting(this.rows, this.prRows);
 
+  /// Counted like the sidebar badge; [prRows] come from GitHub, loaded only here, so they get their own count.
   final List<InboxRow> rows;
+  final List<InboxRow> prRows;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    Widget row(int i, InboxRow r) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: _WaitingRow(index: i, row: r),
+    );
     return Column(
       key: const ValueKey('inbox-waiting'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -154,18 +166,34 @@ class _Waiting extends StatelessWidget {
           color: c.warn,
           trailing: Pill(label: '${rows.length}', color: c.warn, dot: false),
         ),
-        if (rows.isEmpty)
+        if (rows.isEmpty && prRows.isEmpty)
           Padding(
             key: const ValueKey('inbox-empty'),
             padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text('Nada precisa de você agora.', style: TextStyle(fontSize: 13, color: c.textSecondary)),
-          )
-        else
-          for (final (i, row) in rows.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _WaitingRow(index: i, row: row),
+            child: Text(
+              'Nada precisa de você agora.',
+              style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
             ),
+          ),
+        for (final (i, r) in rows.indexed) row(i, r),
+        if (prRows.isNotEmpty) ...[
+          if (rows.isNotEmpty) const SizedBox(height: 12),
+          Padding(
+            key: const ValueKey('inbox-pr-rows'),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Text(
+                  'Comentários de revisão',
+                  style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textSecondary),
+                ),
+                const SizedBox(width: 8),
+                Pill(label: '${prRows.length}', color: c.idle, dot: false),
+              ],
+            ),
+          ),
+          for (final (i, r) in prRows.indexed) row(rows.length + i, r),
+        ],
       ],
     );
   }
@@ -181,7 +209,7 @@ class _WaitingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     void open() => context.go(row.route);
-    final label = Text(row.action, style: const TextStyle(fontSize: 13));
+    final label = Text(row.action, style: const TextStyle(fontSize: TextSize.body));
     final actionKey = ValueKey('inbox-row-$index-action');
     return Material(
       key: ValueKey('inbox-row-$index'),
@@ -206,21 +234,21 @@ class _WaitingRow extends StatelessWidget {
                       row.context,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                      style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       row.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary),
+                      style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600, color: c.textPrimary),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       row.detail,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: c.textSecondary, height: 1.3),
+                      style: TextStyle(fontSize: TextSize.body, color: c.textSecondary, height: 1.3),
                     ),
                   ],
                 ),
@@ -256,7 +284,10 @@ class _Review extends StatelessWidget {
       children: [
         _SectionTitle(
           'Para revisar',
-          trailing: Text('PRs de outras pessoas', style: TextStyle(fontSize: 12, color: c.textMuted)),
+          trailing: Text(
+            'PRs de outras pessoas',
+            style: TextStyle(fontSize: TextSize.label, color: c.textMuted),
+          ),
         ),
         for (final (i, item) in items.take(_maxReviewRows).indexed)
           InkWell(
@@ -274,7 +305,7 @@ class _Review extends StatelessWidget {
                       item.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: c.textPrimary),
+                      style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -283,7 +314,7 @@ class _Review extends StatelessWidget {
                       '${repoLabel(item.repo, item.nameWithOwner, all)} · ${relativeAge(item.updatedAt, now)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: c.textMuted),
+                      style: TextStyle(fontSize: TextSize.label, color: c.textMuted),
                     ),
                   ),
                 ],
@@ -296,7 +327,7 @@ class _Review extends StatelessWidget {
             child: TextButton(
               key: const ValueKey('inbox-home-review-more'),
               onPressed: open,
-              child: Text('ver os ${items.length}', style: const TextStyle(fontSize: 12)),
+              child: Text('ver os ${items.length}', style: const TextStyle(fontSize: TextSize.label)),
             ),
           ),
       ],
@@ -313,7 +344,7 @@ class _Footer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final style = TextStyle(fontSize: 12, color: c.textSecondary);
+    final style = TextStyle(fontSize: TextSize.label, color: c.textSecondary);
     return Wrap(
       key: const ValueKey('inbox-home-footer'),
       spacing: 16,
@@ -367,7 +398,7 @@ class _ProjectsMenu extends StatelessWidget {
             key: ValueKey('$id-${p.name}'),
             value: p.name,
             height: 36,
-            child: Text(featureLabel(p.name, p.cycle?.feature), style: const TextStyle(fontSize: 13)),
+            child: Text(featureLabel(p.name, p.cycle?.feature), style: const TextStyle(fontSize: TextSize.body)),
           ),
       ],
       child: Padding(
@@ -375,7 +406,10 @@ class _ProjectsMenu extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label, style: TextStyle(fontSize: 12, color: c.textSecondary)),
+            Text(
+              label,
+              style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+            ),
             Icon(Icons.arrow_drop_down, size: 16, color: c.textMuted),
           ],
         ),

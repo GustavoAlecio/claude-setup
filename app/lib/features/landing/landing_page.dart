@@ -18,6 +18,7 @@ import '../../data/session_models.dart';
 import '../../engine/engine_config.dart';
 import '../settings/add_project.dart';
 import '../settings/org_form.dart';
+import '../../core/theme/app_theme.dart';
 
 /// `/` decides where the app opens from `landingFor`: "Criar org" without orgs, the org chooser when
 /// `lastOrg` is unset or stale, otherwise `lastOrg` per [orgHome] (or its empty state).
@@ -104,7 +105,7 @@ class _Card extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(title, style: Theme.of(context).textTheme.titleMedium),
-              if (subtitle != null) ...[const SizedBox(height: 6), Muted(subtitle!, size: 12)],
+              if (subtitle != null) ...[const SizedBox(height: 6), Muted(subtitle!, size: TextSize.label)],
               const SizedBox(height: 18),
               child,
             ],
@@ -202,7 +203,9 @@ class _ChooseOrg extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Expanded(child: Text(org, style: const TextStyle(fontSize: 13))),
+                    Expanded(
+                      child: Text(org, style: const TextStyle(fontSize: TextSize.body)),
+                    ),
                     if (pendingInOrg(sessions, projects, config, org) + decisionsInOrg(projects, org, sessions)
                         case final n when n > 0) ...[
                       Tooltip(
@@ -211,10 +214,10 @@ class _ChooseOrg extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                     ],
-                    Muted(countLabel(projectsInOrg(projects, org).length, 'projeto'), size: 11),
+                    Muted(countLabel(projectsInOrg(projects, org).length, 'projeto'), size: TextSize.caption),
                     if (config.orgs.indexWhere((o) => o.name == org) case final i when i >= 0 && i < 9) ...[
                       const SizedBox(width: 10),
-                      Muted('⌘${i + 1}', size: 11),
+                      Muted('⌘${i + 1}', size: TextSize.caption),
                     ],
                   ],
                 ),
@@ -224,16 +227,15 @@ class _ChooseOrg extends StatelessWidget {
           Row(
             children: [
               TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: c.accent),
                 onPressed: () => context.go('/settings?nova=1'),
                 icon: const Icon(Icons.add, size: 16),
-                label: const Text('Nova org', style: TextStyle(fontSize: 12)),
+                label: const Text('Nova org', style: TextStyle(fontSize: TextSize.label)),
               ),
               const Spacer(),
               TextButton(
                 style: TextButton.styleFrom(foregroundColor: c.textSecondary),
                 onPressed: () => context.go('/settings'),
-                child: const Text('Configurações  ⌘,', style: TextStyle(fontSize: 12)),
+                child: const Text('Configurações  ⌘,', style: TextStyle(fontSize: TextSize.label)),
               ),
             ],
           ),
@@ -253,19 +255,20 @@ class _EmptyOrg extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Muted('nenhum projeto em $org ainda', size: 13),
+          Muted('nenhum projeto em $org ainda', size: TextSize.body),
           const SizedBox(height: 4),
-          const Muted('repositórios dentro das pastas da org aparecem sozinhos; outros, adicione aqui', size: 12),
+          const Muted(
+            'repositórios dentro das pastas da org aparecem sozinhos; outros, adicione aqui',
+            size: TextSize.label,
+          ),
           const SizedBox(height: 12),
           if (org != kNoOrg)
             FilledButton.icon(
               key: const ValueKey('empty-org-add-project'),
-              style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: Colors.white),
               onPressed: () async {
                 final config = context.read<ConfigCubit>().state.data;
                 if (config != null) await addProjectToOrg(context, org, config);
@@ -275,15 +278,13 @@ class _EmptyOrg extends StatelessWidget {
             ),
           const SizedBox(height: 4),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: c.accent),
             onPressed: () => context.go('/settings'),
-            child: const Text('Abrir Configurações  ⌘,', style: TextStyle(fontSize: 12)),
+            child: const Text('Abrir Configurações  ⌘,', style: TextStyle(fontSize: TextSize.label)),
           ),
           if (pending case final target?)
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: c.accent),
               onPressed: () => context.go(target.location),
-              child: Text('Ver sessões aguardando em ${target.name}', style: const TextStyle(fontSize: 12)),
+              child: Text('Ver sessões aguardando em ${target.name}', style: const TextStyle(fontSize: TextSize.label)),
             ),
         ],
       ),

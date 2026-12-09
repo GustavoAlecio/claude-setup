@@ -82,7 +82,10 @@ class _UserBubble extends StatelessWidget {
               ),
               const SizedBox(height: 8),
             ],
-            Text(e.text, style: TextStyle(fontSize: 13, color: c.textPrimary)),
+            Text(
+              e.text,
+              style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
+            ),
           ],
         ),
       ),
@@ -197,7 +200,12 @@ class _ThinkingRowState extends State<_ThinkingRow> {
             ),
             child: Text(
               widget.e.text,
-              style: TextStyle(fontSize: 12.5, height: 1.45, color: c.textSecondary, fontStyle: FontStyle.italic),
+              style: TextStyle(
+                fontSize: TextSize.body,
+                height: 1.45,
+                color: c.textSecondary,
+                fontStyle: FontStyle.italic,
+              ),
             ),
           ),
       ],
@@ -260,7 +268,7 @@ class _ToolRowState extends State<_ToolRow> {
                     e.name,
                     style: TextStyle(
                       fontFamily: monoFamily,
-                      fontSize: 12,
+                      fontSize: TextSize.label,
                       fontWeight: FontWeight.w600,
                       color: c.textPrimary,
                     ),
@@ -272,7 +280,7 @@ class _ToolRowState extends State<_ToolRow> {
                       multiline ? '${lines.first.trim()}  (+${lines.length - 1} linhas)' : e.summary,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontFamily: monoFamily, fontSize: 12, color: c.textSecondary),
+                      style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: c.textSecondary),
                     ),
                   ),
                   if (e.result != null && !_open) ...[
@@ -280,7 +288,7 @@ class _ToolRowState extends State<_ToolRow> {
                       child: Text(
                         e.result!.split('\n').first,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                        style: TextStyle(fontSize: TextSize.label, color: c.textMuted),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -297,7 +305,7 @@ class _ToolRowState extends State<_ToolRow> {
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: c.border)),
               ),
-              child: Mono(e.summary.trim(), size: 11.5, color: c.textPrimary),
+              child: Mono(e.summary.trim(), size: TextSize.label, color: c.textPrimary),
             ),
           if (_open && e.result != null)
             Container(
@@ -305,7 +313,7 @@ class _ToolRowState extends State<_ToolRow> {
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: c.border)),
               ),
-              child: Mono(e.result!, size: 11.5),
+              child: Mono(e.result!, size: TextSize.label),
             ),
         ],
       ),
@@ -361,12 +369,12 @@ class _PermissionCardState extends State<PermissionCard> {
                 const SizedBox(width: 8),
                 Text(
                   'Permissão',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.textPrimary),
+                  style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textPrimary),
                 ),
                 const SizedBox(width: 8),
                 Mono(e.toolName, color: c.textPrimary),
                 const SizedBox(width: 10),
-                Expanded(child: Mono(e.target, size: 11.5)),
+                Expanded(child: Mono(e.target, size: TextSize.label)),
                 if (e.diff.isNotEmpty) _DiffStat(e.diff),
               ],
             ),
@@ -386,26 +394,26 @@ class _PermissionCardState extends State<PermissionCard> {
                 ? LayoutBuilder(
                     builder: (context, constraints) {
                       final allow = FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: c.accent,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                        ),
                         onPressed: _sending ? null : () => _decide(PermissionDecision.allow),
-                        child: const Text('Permitir', style: TextStyle(fontSize: 12)),
+                        child: const Text('Permitir', style: TextStyle(fontSize: TextSize.label)),
                       );
                       final always = OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: c.textSecondary,
                           side: BorderSide(color: c.borderStrong),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                         ),
                         onPressed: _sending ? null : () => _decide(PermissionDecision.always),
-                        child: Text('Sempre permitir ${e.toolName} nesta sessão', style: const TextStyle(fontSize: 12)),
+                        child: Text(
+                          'Sempre permitir ${e.toolName} nesta sessão',
+                          style: const TextStyle(fontSize: TextSize.label),
+                        ),
                       );
                       final deny = TextButton(
                         onPressed: _sending ? null : () => _decide(PermissionDecision.deny),
-                        child: Text('Negar', style: TextStyle(fontSize: 12, color: c.fail)),
+                        child: Text(
+                          'Negar',
+                          style: TextStyle(fontSize: TextSize.label, color: c.fail),
+                        ),
                       );
                       // The Fluxo side panel is too narrow for one row.
                       if (constraints.maxWidth < 560) {
@@ -462,9 +470,9 @@ class _DiffStat extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Mono('+$add', color: c.pass, size: 11.5),
+        Mono('+$add', color: c.pass, size: TextSize.label),
         const SizedBox(width: 6),
-        Mono('−$del', color: c.fail, size: 11.5),
+        Mono('−$del', color: c.fail, size: TextSize.label),
       ],
     );
   }
@@ -494,12 +502,15 @@ class DiffView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 1),
               child: Row(
                 children: [
-                  SizedBox(width: 36, child: Mono(l.number?.toString() ?? '', size: 11, color: c.textMuted)),
+                  SizedBox(
+                    width: 36,
+                    child: Mono(l.number?.toString() ?? '', size: TextSize.caption, color: c.textMuted),
+                  ),
                   SizedBox(
                     width: 16,
                     child: Mono(
                       l.kind,
-                      size: 12,
+                      size: TextSize.label,
                       color: switch (l.kind) {
                         '+' => c.pass,
                         '-' => c.fail,
@@ -507,7 +518,9 @@ class DiffView extends StatelessWidget {
                       },
                     ),
                   ),
-                  Expanded(child: Mono(l.text, size: 12, color: c.textPrimary)),
+                  Expanded(
+                    child: Mono(l.text, size: TextSize.label, color: c.textPrimary),
+                  ),
                 ],
               ),
             ),
@@ -591,7 +604,7 @@ class _QuestionCardState extends State<QuestionCard> {
             Text(
               'Precisa de você',
               key: const ValueKey('question-needs-you'),
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.warn),
+              style: TextStyle(fontSize: TextSize.label, fontWeight: FontWeight.w600, color: c.warn),
             ),
             const SizedBox(height: 8),
           ],
@@ -604,7 +617,7 @@ class _QuestionCardState extends State<QuestionCard> {
                   child: Muted(
                     '${_draft.length} de ${countLabel(e.questions.length, 'pergunta')} respondida'
                     '${_draft.length == 1 ? '' : 's'}',
-                    size: 11.5,
+                    size: TextSize.label,
                   ),
                 ),
                 _respondButton(c, complete),
@@ -620,10 +633,10 @@ class _QuestionCardState extends State<QuestionCard> {
                 Expanded(
                   child: Text(
                     q.question,
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.textPrimary),
+                    style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textPrimary),
                   ),
                 ),
-                if (q.multiSelect) const Muted('várias', size: 11),
+                if (q.multiSelect) const Muted('várias', size: TextSize.caption),
               ],
             ),
             const SizedBox(height: 10),
@@ -645,7 +658,7 @@ class _QuestionCardState extends State<QuestionCard> {
                         : answers == null || answers.isEmpty
                         ? 'respondido'
                         : 'respondido: ${answers.values.map(answerDisplay).join(' · ')}',
-                    style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+                    style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
                   ),
                 ),
               ],
@@ -658,13 +671,8 @@ class _QuestionCardState extends State<QuestionCard> {
   }
 
   Widget _respondButton(AppColors c, bool complete) => FilledButton(
-    style: FilledButton.styleFrom(
-      backgroundColor: c.accent,
-      foregroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-    ),
     onPressed: complete && !_sending ? _respond : null,
-    child: const Text('Responder', style: TextStyle(fontSize: 12)),
+    child: const Text('Responder', style: TextStyle(fontSize: TextSize.label)),
   );
 
   List<Widget> _options(AppColors c, Question q) {
@@ -676,11 +684,11 @@ class _QuestionCardState extends State<QuestionCard> {
         child: TextField(
           controller: _other[q.question],
           onChanged: (_) => setState(() {}),
-          style: const TextStyle(fontSize: 12.5),
+          style: const TextStyle(fontSize: TextSize.body),
           decoration: InputDecoration(
             isDense: true,
             hintText: 'Outro… (resposta livre substitui a seleção)',
-            hintStyle: TextStyle(color: c.textMuted, fontSize: 12.5),
+            hintStyle: TextStyle(color: c.textMuted, fontSize: TextSize.body),
             enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: c.border)),
             focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: c.accent)),
           ),
@@ -720,7 +728,7 @@ class _QuestionCardState extends State<QuestionCard> {
                     spacing: 8,
                     runSpacing: 2,
                     children: [
-                      Mono(view.label, color: c.textPrimary, size: 12.5),
+                      Mono(view.label, color: c.textPrimary, size: TextSize.body),
                       if (view.recommended)
                         Pill(
                           key: const ValueKey('option-recommended'),
@@ -729,7 +737,10 @@ class _QuestionCardState extends State<QuestionCard> {
                           dot: false,
                         ),
                       if (o.description.isNotEmpty)
-                        Text('— ${o.description}', style: TextStyle(fontSize: 12.5, color: c.textSecondary)),
+                        Text(
+                          '— ${o.description}',
+                          style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+                        ),
                     ],
                   ),
                 ),
@@ -848,7 +859,7 @@ class FailureCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   failure.title,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.textPrimary),
+                  style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textPrimary),
                 ),
               ),
               if (resets != null) Pill(label: 'renova $resets', color: c.warn, dot: false),
@@ -858,7 +869,10 @@ class FailureCard extends StatelessWidget {
             const SizedBox(height: 4),
             Padding(
               padding: const EdgeInsets.only(left: 24),
-              child: Text(hint, style: TextStyle(fontSize: 12.5, color: c.textSecondary)),
+              child: Text(
+                hint,
+                style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+              ),
             ),
           ],
           const SizedBox(height: 8),
@@ -866,7 +880,7 @@ class FailureCard extends StatelessWidget {
             padding: const EdgeInsets.only(left: 24),
             child: SelectableText(
               failure.detail,
-              style: TextStyle(fontFamily: monoFamily, fontSize: 11.5, color: c.textMuted),
+              style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: c.textMuted),
             ),
           ),
           if (actions != null) ...[

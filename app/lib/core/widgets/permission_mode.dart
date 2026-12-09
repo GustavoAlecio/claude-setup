@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../engine/engine_config.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 String permissionModeHint(PermissionMode mode) => switch (mode) {
   PermissionMode.defaultMode => 'pede confirmação para editar e rodar comandos',
@@ -89,8 +90,14 @@ class PermissionModeMenu extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(permissionModeLabel(m), style: TextStyle(fontSize: 13, color: permissionModeColor(c, m))),
-                Text(permissionModeHint(m), style: TextStyle(fontSize: 11, color: c.textMuted)),
+                Text(
+                  permissionModeLabel(m),
+                  style: TextStyle(fontSize: TextSize.body, color: permissionModeColor(c, m)),
+                ),
+                Text(
+                  permissionModeHint(m),
+                  style: TextStyle(fontSize: TextSize.caption, color: c.textMuted),
+                ),
               ],
             ),
           ),
@@ -109,7 +116,7 @@ class PermissionModeMenu extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               permissionModeLabel(mode),
-              style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w500),
+              style: TextStyle(color: color, fontSize: TextSize.caption, fontWeight: FontWeight.w500),
             ),
             Icon(Icons.arrow_drop_down, size: 14, color: enabled ? color : c.textMuted),
           ],

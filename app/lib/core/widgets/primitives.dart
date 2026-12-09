@@ -8,6 +8,10 @@ import '../theme/app_theme.dart';
 /// the first ~28pt of content.
 const kTitleBarInset = 44.0;
 
+/// Left space kept clear for the traffic lights, so a full-width header can sit on the title bar's own row
+/// instead of below it.
+const kTrafficLightsInset = 80.0;
+
 class Pill extends StatelessWidget {
   const Pill({super.key, required this.label, required this.color, this.mono = false, this.dot = true, this.tooltip});
 
@@ -45,7 +49,7 @@ class Pill extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: color,
-                fontSize: 11,
+                fontSize: TextSize.caption,
                 fontWeight: FontWeight.w500,
                 fontFamily: mono ? monoFamily : null,
               ),
@@ -122,7 +126,12 @@ class ComplexityTag extends StatelessWidget {
           ),
           child: Text(
             complexity.name.toUpperCase(),
-            style: TextStyle(fontSize: 10, fontFamily: monoFamily, color: c.textSecondary, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: TextSize.caption,
+              fontFamily: monoFamily,
+              color: c.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
         if (risk) ...[
@@ -180,7 +189,7 @@ class Panel extends StatelessWidget {
 }
 
 class Mono extends StatelessWidget {
-  const Mono(this.text, {super.key, this.color, this.size = 12});
+  const Mono(this.text, {super.key, this.color, this.size = TextSize.label});
 
   final String text;
   final Color? color;
@@ -194,7 +203,7 @@ class Mono extends StatelessWidget {
 }
 
 class Muted extends StatelessWidget {
-  const Muted(this.text, {super.key, this.size = 12, this.align});
+  const Muted(this.text, {super.key, this.size = TextSize.label, this.align});
 
   final String text;
   final double size;
@@ -259,12 +268,15 @@ class ErrorRetryRow extends StatelessWidget {
           Icon(Icons.error_outline, size: 14, color: c.fail),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(message, style: TextStyle(fontSize: 12, color: c.fail)),
+            child: Text(
+              message,
+              style: TextStyle(fontSize: TextSize.label, color: c.fail),
+            ),
           ),
           const SizedBox(width: 8),
           TextButton(
             onPressed: onRetry,
-            child: const Text('Tentar de novo', style: TextStyle(fontSize: 12)),
+            child: const Text('Tentar de novo', style: TextStyle(fontSize: TextSize.label)),
           ),
         ],
       ),
@@ -284,7 +296,7 @@ class TableHeaderRow extends StatelessWidget {
     Widget cell(String label, double? width) {
       final text = Text(
         label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: c.textMuted),
+        style: TextStyle(fontSize: TextSize.caption, fontWeight: FontWeight.w600, color: c.textMuted),
       );
       return width == null ? Expanded(child: text) : SizedBox(width: width, child: text);
     }
@@ -295,6 +307,46 @@ class TableHeaderRow extends StatelessWidget {
         border: Border(bottom: BorderSide(color: c.border)),
       ),
       child: Row(children: [for (final (label, width) in columns) cell(label, width)]),
+    );
+  }
+}
+
+/// A page with nothing to show, or that could not be read: what happened and, when there is one, the next step.
+class EmptyState extends StatelessWidget {
+  const EmptyState(this.message, {super.key, this.hint, this.error = false});
+
+  final String message;
+  final String? hint;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final hint = this.hint;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(error ? Icons.error_outline : Icons.inbox_outlined, size: 20, color: error ? c.fail : c.textMuted),
+            const SizedBox(height: 10),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w500, color: c.textSecondary),
+            ),
+            if (hint != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                hint,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: TextSize.label, color: c.textMuted),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

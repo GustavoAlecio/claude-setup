@@ -6,6 +6,7 @@ import '../../core/widgets/markdown_view.dart';
 import '../../core/widgets/primitives.dart';
 import '../../data/docs_repository.dart';
 import '../../data/report_models.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Painéis do fechamento do ciclo: roteiro de QA, teste com dados reais e PR. Cada um só aparece com dados.
 class ReportExtras extends StatelessWidget {
@@ -74,7 +75,7 @@ class _RealDataPanel extends StatelessWidget {
       title: 'Teste com dados reais',
       child: switch (report.realDataMarkdown) {
         final md? => MarkdownView(md, onLink: (uri) => DocsScope.openExternal(context, uri, logName: 'ReportExtras')),
-        null => Muted(report.realDataStatus ?? 'não executado', size: 13),
+        null => Muted(report.realDataStatus ?? 'não executado', size: TextSize.body),
       },
     );
   }
@@ -87,7 +88,6 @@ class PrPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final uri = Uri.tryParse(pr.url);
     final label = pr.number == null ? 'PR' : 'PR #${pr.number}';
     return Panel(
@@ -100,12 +100,11 @@ class PrPanel extends StatelessWidget {
           else ...[
             TextButton(
               key: const ValueKey('flow-pr-link'),
-              style: TextButton.styleFrom(foregroundColor: c.accent),
               onPressed: () => DocsScope.openExternal(context, uri, logName: 'ReportExtras'),
-              child: Text(label, style: const TextStyle(fontSize: 12.5)),
+              child: Text(label, style: const TextStyle(fontSize: TextSize.body)),
             ),
             const SizedBox(width: 8),
-            Expanded(child: Muted(pr.url, size: 11)),
+            Expanded(child: Muted(pr.url, size: TextSize.caption)),
           ],
         ],
       ),

@@ -15,6 +15,7 @@ import 'about_flow.dart';
 import 'about_inventory.dart';
 import 'about_project.dart';
 import 'about_start.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Loads the inventory once and keeps it across tabs; only "Recarregar" reads `~/.claude` again.
 class AboutPage extends StatefulWidget {
@@ -72,7 +73,7 @@ class _AboutPageState extends State<AboutPage> {
                       style: TextButton.styleFrom(foregroundColor: c.textSecondary),
                       onPressed: () => context.go(backTarget(widget.backTo(), config, projects)),
                       icon: const Icon(Icons.arrow_back, size: 16),
-                      label: const Text('Voltar', style: TextStyle(fontSize: 12)),
+                      label: const Text('Voltar', style: TextStyle(fontSize: TextSize.label)),
                     ),
                     const SizedBox(width: 8),
                     Text('Como funciona', style: Theme.of(context).textTheme.titleMedium),
@@ -81,7 +82,7 @@ class _AboutPageState extends State<AboutPage> {
                       style: TextButton.styleFrom(foregroundColor: c.textSecondary),
                       onPressed: _reload,
                       icon: const Icon(Icons.refresh, size: 16),
-                      label: const Text('Recarregar', style: TextStyle(fontSize: 12)),
+                      label: const Text('Recarregar', style: TextStyle(fontSize: TextSize.label)),
                     ),
                   ],
                 ),
@@ -90,7 +91,10 @@ class _AboutPageState extends State<AboutPage> {
                   children: [
                     for (final (i, label) in _tabs.indexed) ...[
                       if (i == _diagnosticsFrom)
-                        const Padding(padding: EdgeInsets.fromLTRB(16, 0, 4, 0), child: Muted('DIAGNÓSTICO', size: 10)),
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(16, 0, 4, 0),
+                          child: Muted('DIAGNÓSTICO', size: TextSize.caption),
+                        ),
                       _TabButton(label: label, selected: i == _tab, onTap: () => setState(() => _tab = i)),
                     ],
                   ],
@@ -147,7 +151,7 @@ class _TabButton extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: TextSize.body,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             color: selected ? c.textPrimary : c.textSecondary,
           ),
