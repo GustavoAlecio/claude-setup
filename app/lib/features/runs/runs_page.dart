@@ -148,11 +148,7 @@ class _RunsViewState extends State<_RunsView> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 2, right: 8),
-                    child: Icon(
-                      expanded ? Icons.expand_more : Icons.chevron_right,
-                      size: 18,
-                      color: context.colors.textMuted,
-                    ),
+                    child: DisclosureChevron(open: expanded, size: 18),
                   ),
                   Expanded(child: _RunHeader(run: run)),
                 ],

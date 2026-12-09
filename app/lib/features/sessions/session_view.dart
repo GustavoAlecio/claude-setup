@@ -305,7 +305,7 @@ class _WorkHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            Icon(open ? Icons.expand_more : Icons.chevron_right, size: 16, color: color),
+            DisclosureChevron(open: open, size: 16, color: color),
             const SizedBox(width: 6),
             Flexible(
               child: Text(

@@ -185,7 +185,7 @@ class _ThinkingRowState extends State<_ThinkingRow> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(_open ? Icons.expand_more : Icons.chevron_right, size: 16, color: c.textMuted),
+              DisclosureChevron(open: _open, size: 16),
               const SizedBox(width: 4),
               Muted(widget.e.seconds == null ? 'pensou' : 'pensou por ${widget.e.seconds}s'),
             ],

@@ -91,7 +91,7 @@ class _AdvancedSectionState extends State<AdvancedSection> {
             onTap: () => setState(() => _open = !_open),
             child: Row(
               children: [
-                Icon(_open ? Icons.expand_more : Icons.chevron_right, size: 18, color: c.textMuted),
+                DisclosureChevron(open: _open, size: 18),
                 const SizedBox(width: 6),
                 Text(
                   'Engine e paleta',

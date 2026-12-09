@@ -101,7 +101,13 @@ class VerdictBadge extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => Pill(label: label(verdict), color: context.colors.verdict(verdict));
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: motionDuration(context),
+    switchInCurve: kMotionCurve,
+    // Pinned left: a badge that changes width must not slide across its cell.
+    layoutBuilder: (current, previous) => Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
+    child: Pill(key: ValueKey(verdict), label: label(verdict), color: context.colors.verdict(verdict)),
+  );
 }
 
 class ComplexityTag extends StatelessWidget {
@@ -217,6 +223,31 @@ class Muted extends StatelessWidget {
   );
 }
 
+/// Motion for state changes (a disclosure opening, a status changing): short enough to never hold up the keyboard.
+const kMotionFast = Duration(milliseconds: 150);
+const kMotionCurve = Curves.easeOutCubic;
+
+/// [kMotionFast], or none when the system asks for reduced motion.
+Duration motionDuration(BuildContext context) =>
+    MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : kMotionFast;
+
+/// The disclosure arrow: points right closed and turns down open.
+class DisclosureChevron extends StatelessWidget {
+  const DisclosureChevron({super.key, required this.open, this.size = 16, this.color});
+
+  final bool open;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => AnimatedRotation(
+    turns: open ? 0.25 : 0,
+    duration: motionDuration(context),
+    curve: kMotionCurve,
+    child: Icon(Icons.chevron_right, size: size, color: color ?? context.colors.textMuted),
+  );
+}
+
 /// A row that opens and closes what comes under it; the whole row is the 44 px tap target.
 class DisclosureToggle extends StatelessWidget {
   const DisclosureToggle({super.key, required this.open, required this.onTap, required this.children});
@@ -233,7 +264,7 @@ class DisclosureToggle extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 44),
       child: Row(
         children: [
-          Icon(open ? Icons.expand_more : Icons.chevron_right, size: 16, color: context.colors.textMuted),
+          DisclosureChevron(open: open),
           const SizedBox(width: 6),
           ...children,
         ],
