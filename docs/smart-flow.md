@@ -155,6 +155,24 @@ Each run writes to `~/.claude/workflow/<project>/runs/<run-id>/`:
 
 `bin/routing-stats.py` aggregates every run, active and archived, into tier0 pass rates per complexity × risk. It suggests overrides once a bucket has at least 5 samples and passes on tier0 less than half the time.
 
+## Evals
+
+Routing stats come from production and only show the model that ran. Evals replay finished cycles under a variant to see what a change does before it ships.
+
+```bash
+python3 ~/.claude/bin/eval-case.py capture --cycle ~/.claude/projects/<p>/history/<cycle>   # once per cycle
+python3 ~/.claude/bin/eval-case.py list
+node engine/eval.mjs --case <name>[,<name>…] [--variant v.json] [--repeat 3] [--out DIR]
+python3 ~/.claude/bin/eval-report.py DIR [--baseline baseline]
+```
+
+- **Case.** `capture` freezes what `smart-implement` saw (base tree, tasks without ladder state, plan, spec, stack) and the tree the cycle accepted. Both trees are pinned as `refs/evals/<name>/{base,final}` so `git gc` keeps them. Cases live in `~/.claude/evals/cases/`; a cycle with no test in its diff has no oracle and is refused.
+- **Run.** `engine/eval.mjs` checks the base out in a throwaway worktree, runs the case's `setup` (`pub get` for Flutter), and runs the same `workflows/smart-implement.js` through `engine/workflow-runner.mjs`: each `agent()` is an Agent SDK query in the worktree, with user settings and `bypassPermissions`.
+- **Grade.** The cycle's accepted tests (and the helpers under test dirs) are copied over the replay's tree and the deterministic G0 runs analyze and those tests on the whole cycle diff. Pass is the grade; tokens, cost, attempts and escalations come from the run.
+- **Variant.** JSON with `name` and any of `tier0_map` (`{"M:high": "sonnet"}`), `tier_shift` (`-1` / `1`), `model_map`, `agents_dir`, `workflow`, `stack`, `max_attempts`, `per_tier`. `eval-report.py` calls a variant better only if it raises the grade, or keeps it and costs less, on the cases both ran.
+
+The grade is strict on names: accepted tests import the original API, so a replay that solves the task with other names fails. Compare variants with each other, not with 100%.
+
 ## Requirements
 
 - Claude Code with dynamic workflows enabled (`/config` → Dynamic workflows).

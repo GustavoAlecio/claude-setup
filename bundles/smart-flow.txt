@@ -30,3 +30,5 @@ bin/tot-stats.py
 bin/to-app.py
 bin/wf-report.py
 bin/harness-audit.py
+bin/eval-case.py
+bin/eval-report.py
