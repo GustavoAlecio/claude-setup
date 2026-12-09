@@ -21,6 +21,7 @@ bin/archive-cycle.sh
 bin/get-project.sh
 bin/to-slug.sh
 bin/wf-checkpoint.sh
+bin/wf-run.sh
 bin/wf-event.py
 bin/wf_gate.py
 bin/gate_g0.py

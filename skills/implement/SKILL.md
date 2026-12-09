@@ -66,7 +66,15 @@ Atualize `status` para `"implementing"`.
 
 ## 5. Disparar o workflow
 
-Chame a ferramenta **Workflow** com `name: "smart-implement"` e `args` (objeto JSON, não string):
+Grave os args abaixo com **Write** em `$RUN_DIR/args.json` (JSON, nunca interpolado em shell) e rode com a ferramenta Bash **em background** (`run_in_background: true`):
+
+```bash
+bash ~/.claude/bin/wf-run.sh smart-implement --args-file "$RUN_DIR/args.json"
+```
+
+O runner executa o workflow fora do Workflow tool: os agentes são sessões do Agent SDK em modo `auto` (`--permission-mode acceptEdits` numa conta sem auto mode), e o G0 e o rollback rodam como comando, sem modelo. O resultado vai para `$RUN_DIR/workflow-result.json` e o custo por agente para `$RUN_DIR/workflow-result.calls.json`.
+
+Args:
 
 ```json
 {
@@ -85,11 +93,11 @@ Chame a ferramenta **Workflow** com `name: "smart-implement"` e `args` (objeto J
 }
 ```
 
-O workflow roda em background. Informe em 1 linha: "Rodando `smart-implement` (N tasks, run `<RUN_ID>`). Acompanhe em `/workflows`." e encerre o turno.
+Informe em 1 linha: "Rodando `smart-implement` (N tasks, run `<RUN_ID>`). Acompanhe pelo app ou em `$RUN_DIR/events.jsonl`." e encerre o turno.
 
 ## 6. Ao receber o resultado
 
-Grave o JSON retornado em `$RUN_DIR/workflow-result.json` e persista:
+Quando o comando em background terminar: saída diferente de 0 é falha do runner, não da escada. Mostre o fim do stderr e pare, sem persistir. Com saída 0, o `$RUN_DIR/workflow-result.json` já foi gravado pelo runner; persista:
 
 ```bash
 python3 ~/.claude/bin/wf-event.py persist --run-dir "$RUN_DIR" --workflow-dir "$WF_DIR" --result-file "$RUN_DIR/workflow-result.json"

@@ -31,7 +31,7 @@ Se `tasks.items` existir no `current.json`, exiba progresso por task:
 
 Se `current.json` existir, leia-o para mostrar informacoes adicionais (feature name, start_date, status, phases, tokens, backtracks).
 
-Se os items tiverem `tier0`/`tier`, mostre a escada por task: `T2 — Titulo [M] sonnet→opus (3 tentativas) done`. Se `exec.last_status` for `blocked`, mostre o ultimo `blockers[]` e aponte o diagnostico em `runs/<run>/result.json`. Workflow rodando agora: mencione `/workflows`.
+Se os items tiverem `tier0`/`tier`, mostre a escada por task: `T2 — Titulo [M] sonnet→opus (3 tentativas) done`. Se `exec.last_status` for `blocked`, mostre o ultimo `blockers[]` e aponte o diagnostico em `runs/<run>/result.json`. Run em andamento (tem `events.jsonl` e ainda não tem `workflow-result.json`): mencione o run e o último evento.
 
 ## Verificar piloto automatico
 ```bash

@@ -57,7 +57,15 @@ Lista vazia com audit em PASS = repo sem app executável (só pacotes): o G2 fic
 
 ## 4. Disparar
 
-Ferramenta **Workflow** com `name: "smart-verify"` e `args`:
+Grave os args abaixo com **Write** em `$RUN_DIR/args.json` (JSON, nunca interpolado em shell) e rode com a ferramenta Bash **em background** (`run_in_background: true`):
+
+```bash
+bash ~/.claude/bin/wf-run.sh smart-verify --args-file "$RUN_DIR/args.json"
+```
+
+O runner executa o workflow fora do Workflow tool: os agentes são sessões do Agent SDK em modo `auto` (`--permission-mode acceptEdits` numa conta sem auto mode); a reentrada roda o `smart-implement` no mesmo processo. O resultado vai para `$RUN_DIR/workflow-result.json` e o custo por agente para `$RUN_DIR/workflow-result.calls.json`.
+
+Args:
 
 ```json
 {
@@ -83,7 +91,7 @@ Informe em 1 linha e encerre o turno.
 
 ## 5. Ao receber o resultado
 
-Grave em `$RUN_DIR/workflow-result.json` exatamente como veio (não edite `status`, `reason` nem `decision`) e persista e importe o run no relatório. O `persist` vincula o resultado à revisão e grava `exec.verify` no `current.json`; o status que vale é o do `result.json` persistido, não o que o workflow devolveu:
+Saída diferente de 0 é falha do runner: mostre o fim do stderr e pare, sem persistir. Com saída 0, o runner já gravou `$RUN_DIR/workflow-result.json`; não edite `status`, `reason` nem `decision`. Persista e importe o run no relatório. O `persist` vincula o resultado à revisão e grava `exec.verify` no `current.json`; o status que vale é o do `result.json` persistido, não o que o workflow devolveu:
 
 ```bash
 python3 ~/.claude/bin/wf-event.py persist --run-dir "$RUN_DIR" --workflow-dir "$WF_DIR" --result-file "$RUN_DIR/workflow-result.json"
