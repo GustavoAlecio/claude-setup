@@ -108,7 +108,7 @@ class _FileHeader extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(
               children: [
-                Icon(collapsed ? Icons.chevron_right : Icons.expand_more, size: 16, color: c.textMuted),
+                DisclosureChevron(open: !collapsed, size: 16),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(

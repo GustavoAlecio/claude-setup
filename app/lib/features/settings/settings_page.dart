@@ -816,7 +816,7 @@ class _OrgRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(selected ? Icons.expand_more : Icons.chevron_right, size: 18, color: c.textMuted),
+            DisclosureChevron(open: selected, size: 18),
           ],
         ),
       ),

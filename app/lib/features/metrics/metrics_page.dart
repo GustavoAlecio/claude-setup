@@ -442,7 +442,7 @@ class _CycleRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 children: [
-                  cell(Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 16, color: c.textMuted), 20),
+                  cell(DisclosureChevron(open: expanded, size: 16), 20),
                   Expanded(
                     child: Text(
                       cycle.feature,

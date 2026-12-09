@@ -157,44 +157,50 @@ class _Waiting extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: _WaitingRow(index: i, row: r),
     );
-    return Column(
-      key: const ValueKey('inbox-waiting'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SectionTitle(
-          'Precisa de você',
-          color: c.warn,
-          trailing: Pill(label: '${rows.length}', color: c.warn, dot: false),
-        ),
-        if (rows.isEmpty && prRows.isEmpty)
-          Padding(
-            key: const ValueKey('inbox-empty'),
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text(
-              'Nada precisa de você agora.',
-              style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
-            ),
+    // A resolved row leaves without yanking the sections below it up in one frame.
+    return AnimatedSize(
+      duration: motionDuration(context),
+      curve: kMotionCurve,
+      alignment: Alignment.topCenter,
+      child: Column(
+        key: const ValueKey('inbox-waiting'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle(
+            'Precisa de você',
+            color: c.warn,
+            trailing: Pill(label: '${rows.length}', color: c.warn, dot: false),
           ),
-        for (final (i, r) in rows.indexed) row(i, r),
-        if (prRows.isNotEmpty) ...[
-          if (rows.isNotEmpty) const SizedBox(height: 12),
-          Padding(
-            key: const ValueKey('inbox-pr-rows'),
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                Text(
-                  'Comentários de revisão',
-                  style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textSecondary),
-                ),
-                const SizedBox(width: 8),
-                Pill(label: '${prRows.length}', color: c.idle, dot: false),
-              ],
+          if (rows.isEmpty && prRows.isEmpty)
+            Padding(
+              key: const ValueKey('inbox-empty'),
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'Nada precisa de você agora.',
+                style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+              ),
             ),
-          ),
-          for (final (i, r) in prRows.indexed) row(rows.length + i, r),
+          for (final (i, r) in rows.indexed) row(i, r),
+          if (prRows.isNotEmpty) ...[
+            if (rows.isNotEmpty) const SizedBox(height: 12),
+            Padding(
+              key: const ValueKey('inbox-pr-rows'),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Text(
+                    'Comentários de revisão',
+                    style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textSecondary),
+                  ),
+                  const SizedBox(width: 8),
+                  Pill(label: '${prRows.length}', color: c.idle, dot: false),
+                ],
+              ),
+            ),
+            for (final (i, r) in prRows.indexed) row(rows.length + i, r),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

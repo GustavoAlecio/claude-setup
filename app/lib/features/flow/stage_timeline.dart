@@ -102,7 +102,7 @@ class _StageTimelineState extends State<StageTimeline> with SessionLauncher<Stag
                 ? const SizedBox.shrink()
                 : const Muted('sem relatório desta etapa', size: TextSize.caption)
           else if (widget.onSelect == null)
-            Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 16, color: c.textMuted),
+            DisclosureChevron(open: expanded, size: 16),
         ],
       ),
     );
@@ -129,7 +129,7 @@ class _StageTimelineState extends State<StageTimeline> with SessionLauncher<Stag
                     key: ValueKey('timeline-chevron-${s.name}'),
                     tooltip: expanded ? 'Recolher relatório' : 'Expandir relatório',
                     onPressed: toggle,
-                    icon: Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 16, color: c.textMuted),
+                    icon: DisclosureChevron(open: expanded, size: 16),
                   ),
               ],
             ),
