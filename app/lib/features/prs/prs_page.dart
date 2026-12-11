@@ -77,6 +77,8 @@ class _ReviewMemo {
   final _ReviewRow row;
 }
 
+typedef _ReadRow = ({_ReviewRow row, bool failed});
+
 class _PrsViewState extends State<_PrsView> with SessionLauncher<_PrsView>, RefreshLoop<_PrsView> {
   List<PullRequest>? _prs;
   String? _error;
@@ -131,41 +133,48 @@ class _PrsViewState extends State<_PrsView> with SessionLauncher<_PrsView>, Refr
     final project = widget.projectName;
     final listing = await repository.list(project);
     final next = <int, _ReviewMemo>{};
+    final rows = <int, _ReviewRow>{};
     for (final entry in listing.reviews) {
       final memo = _memo[entry.number];
       if (memo != null && memo.report == entry.report && memo.meta == entry.meta) {
         next[entry.number] = memo;
+        rows[entry.number] = memo.row;
         continue;
       }
-      next[entry.number] = _ReviewMemo(entry.report, entry.meta, await _readRow(repository, project, entry));
+      final read = await _readRow(repository, project, entry);
+      rows[entry.number] = read.row;
+      // A failed read renders a placeholder row; memoizing it would keep the placeholder until the file changes.
+      if (!read.failed) next[entry.number] = _ReviewMemo(entry.report, entry.meta, read.row);
     }
     if (!mounted) return;
     setState(() {
       _memo
         ..clear()
         ..addAll(next);
-      _reviews = [for (final e in listing.reviews) next[e.number]!.row];
+      _reviews = [for (final e in listing.reviews) rows[e.number]!];
     });
   }
 
   static String? _nonEmpty(String? s) => s == null || s.trim().isEmpty ? null : s;
 
-  static Future<_ReviewRow> _readRow(DocsRepository repository, String project, ReviewEntry entry) async {
+  static Future<_ReadRow> _readRow(DocsRepository repository, String project, ReviewEntry entry) async {
     final report = await repository.read(project, entry.report.rel);
+    var failed = report.error != null;
     final line = reviewLine(report.text ?? '');
     var title = _nonEmpty(line.title);
     final metaEntry = entry.meta;
     if (title == null && metaEntry != null) {
-      if (await repository.read(project, metaEntry.rel) case DocText(:final String text)) {
-        title = _nonEmpty(parseReviewMeta(text)?.title);
-      }
+      final meta = await repository.read(project, metaEntry.rel);
+      if (meta.error != null) failed = true;
+      if (meta case DocText(:final String text)) title = _nonEmpty(parseReviewMeta(text)?.title);
     }
-    return _ReviewRow(
+    final row = _ReviewRow(
       number: entry.number,
       title: title ?? 'Review PR-${entry.number}',
       status: line.status,
       text: line.text,
     );
+    return (row: row, failed: failed);
   }
 
   void _reload() {
@@ -285,7 +294,7 @@ class _PrsViewState extends State<_PrsView> with SessionLauncher<_PrsView>, Refr
                     style: TextButton.styleFrom(foregroundColor: c.textSecondary),
                     onPressed: _reload,
                     icon: const Icon(Icons.refresh, size: 16),
-                    label: const Text('Recarregar', style: TextStyle(fontSize: 12)),
+                    label: const Text('Recarregar', style: TextStyle(fontSize: TextSize.label)),
                   ),
                 ],
               ),
@@ -295,7 +304,7 @@ class _PrsViewState extends State<_PrsView> with SessionLauncher<_PrsView>, Refr
                   child: Text(
                     alert,
                     key: ValueKey(key),
-                    style: TextStyle(fontSize: 12, color: c.warn),
+                    style: TextStyle(fontSize: TextSize.label, color: c.warn),
                   ),
                 ),
               if (_error case final error?)
@@ -381,7 +390,7 @@ class _PrsViewState extends State<_PrsView> with SessionLauncher<_PrsView>, Refr
         if (placeholder != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Center(child: Muted(placeholder, size: 13)),
+            child: Center(child: Muted(placeholder, size: TextSize.body)),
           )
         else ...[
           const _SectionTitle('Seus PRs'),
@@ -406,10 +415,13 @@ class _PrsViewState extends State<_PrsView> with SessionLauncher<_PrsView>, Refr
       key: const ValueKey('prs-reviews'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Revisões que você fez', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        const Text(
+          'Revisões que você fez',
+          style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600),
+        ),
         const Padding(
           padding: EdgeInsets.only(bottom: 4),
-          child: Muted('PRs de outras pessoas neste projeto', size: 12),
+          child: Muted('PRs de outras pessoas neste projeto', size: TextSize.label),
         ),
         if (refreshFailed)
           Padding(
@@ -417,7 +429,7 @@ class _PrsViewState extends State<_PrsView> with SessionLauncher<_PrsView>, Refr
             child: Text(
               'não consegui ler as revisões',
               key: const ValueKey('prs-reviews-error'),
-              style: TextStyle(fontSize: 12, color: c.warn),
+              style: TextStyle(fontSize: TextSize.label, color: c.warn),
             ),
           ),
         for (final r in reviews)
@@ -438,7 +450,7 @@ class _SectionTitle extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       title,
-      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color),
+      style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600, color: color),
     ),
   );
 }
@@ -473,7 +485,7 @@ class _ReviewTile extends StatelessWidget {
                 '#${row.number}',
                 style: TextStyle(
                   fontFamily: monoFamily,
-                  fontSize: 12.5,
+                  fontSize: TextSize.body,
                   fontWeight: FontWeight.w600,
                   color: c.textSecondary,
                 ),
@@ -483,8 +495,16 @@ class _ReviewTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
-                  Text(row.text, style: TextStyle(fontSize: 12, color: c.textSecondary)),
+                  Text(
+                    row.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: TextSize.body),
+                  ),
+                  Text(
+                    row.text,
+                    style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+                  ),
                 ],
               ),
             ),
@@ -492,7 +512,7 @@ class _ReviewTile extends StatelessWidget {
               OutlinedButton(
                 key: ValueKey('review-open-${row.number}'),
                 onPressed: onOpen,
-                child: Text(label, style: const TextStyle(fontSize: 12)),
+                child: Text(label, style: const TextStyle(fontSize: TextSize.label)),
               )
             else
               Icon(Icons.chevron_right, size: 18, color: c.textSecondary),
@@ -547,9 +567,15 @@ class _NeedsYou extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(prNeedsYouTitle(pr), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            Text(
+              prNeedsYouTitle(pr),
+              style: const TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 4),
-            Text(prNeedsYouDetail(pr), style: TextStyle(fontSize: 13, color: c.textSecondary)),
+            Text(
+              prNeedsYouDetail(pr),
+              style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+            ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -566,7 +592,7 @@ class _NeedsYou extends StatelessWidget {
                           threads == 1 ? 'ver 1 comentário' : 'ver os $threads comentários',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: c.textSecondary),
+                          style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
                         ),
                       ),
                     ],
@@ -581,7 +607,7 @@ class _NeedsYou extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Mono(_threadHeader(t), size: 11.5),
+                      Mono(_threadHeader(t), size: TextSize.label),
                       const SizedBox(height: 4),
                       MarkdownView(t.body, onLink: onLink),
                     ],
@@ -590,7 +616,10 @@ class _NeedsYou extends StatelessWidget {
             if (createError case final error?)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+                child: Text(
+                  error,
+                  style: TextStyle(fontSize: TextSize.label, color: c.fail),
+                ),
               ),
           ],
         ),
@@ -612,7 +641,7 @@ class _NeedsYou extends StatelessWidget {
     final button = OutlinedButton(
       key: ValueKey('pr-resolve-${pr.number}'),
       onPressed: cwd == null || creating ? null : () => onResolve(cwd),
-      child: const Text('Resolver', style: TextStyle(fontSize: 12)),
+      child: const Text('Resolver', style: TextStyle(fontSize: TextSize.label)),
     );
     if (cwd != null) return button;
     return Tooltip(message: 'sem checkout local de ${pr.repo ?? pr.nameWithOwner ?? '?'}', child: button);
@@ -657,7 +686,7 @@ class _PrRow extends StatelessWidget {
                     pr.title.isEmpty ? '—' : pr.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: TextSize.body),
                   ),
                   _state(c),
                 ],
@@ -672,7 +701,7 @@ class _PrRow extends StatelessWidget {
 
   Widget _number(AppColors c, Uri? uri) {
     final label = pr.number == null ? '—' : '#${pr.number}';
-    const style = TextStyle(fontFamily: monoFamily, fontSize: 12.5, fontWeight: FontWeight.w600);
+    const style = TextStyle(fontFamily: monoFamily, fontSize: TextSize.body, fontWeight: FontWeight.w600);
     if (uri == null) return Text(label, style: style.copyWith(color: c.textSecondary));
     return Align(
       alignment: Alignment.centerLeft,
@@ -693,7 +722,7 @@ class _PrRow extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 12,
+        fontSize: TextSize.label,
         color: switch (line.tone) {
           PrTone.attention => c.warn,
           PrTone.normal => c.textSecondary,

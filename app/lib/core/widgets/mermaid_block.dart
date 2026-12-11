@@ -77,7 +77,7 @@ class _MermaidBlockState extends State<MermaidBlock> {
                   children: [
                     Text(
                       'mermaid',
-                      style: TextStyle(fontFamily: monoFamily, fontSize: 11, color: c.textMuted),
+                      style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.caption, color: c.textMuted),
                     ),
                     if (waiting) ...[
                       const SizedBox(width: 8),
@@ -96,7 +96,10 @@ class _MermaidBlockState extends State<MermaidBlock> {
                           visualDensity: VisualDensity.compact,
                         ),
                         onPressed: () => setState(() => _showCode = !_showCode),
-                        child: Text(_showCode ? 'diagrama' : 'código', style: const TextStyle(fontSize: 11)),
+                        child: Text(
+                          _showCode ? 'diagrama' : 'código',
+                          style: const TextStyle(fontSize: TextSize.caption),
+                        ),
                       )
                     else
                       const SizedBox(height: 32),
@@ -116,13 +119,21 @@ class _MermaidBlockState extends State<MermaidBlock> {
                   padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
                   child: Text(
                     widget.code,
-                    style: TextStyle(fontFamily: monoFamily, fontSize: 12, height: 1.45, color: c.textPrimary),
+                    style: TextStyle(
+                      fontFamily: monoFamily,
+                      fontSize: TextSize.label,
+                      height: 1.45,
+                      color: c.textPrimary,
+                    ),
                   ),
                 ),
               if (error is SessionsException && error.statusCode == 422)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-                  child: Text('diagrama inválido: ${error.message}', style: TextStyle(fontSize: 11, color: c.warn)),
+                  child: Text(
+                    'diagrama inválido: ${error.message}',
+                    style: TextStyle(fontSize: TextSize.caption, color: c.warn),
+                  ),
                 ),
             ],
           );

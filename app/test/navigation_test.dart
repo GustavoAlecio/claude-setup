@@ -45,6 +45,14 @@ class _FailingDocs extends MockDocsRepository {
   Future<DocsListing> list(String project) async => throw const FileSystemException('sem acesso');
 }
 
+class _SwitchDocs extends MockDocsRepository {
+  bool failing = false;
+
+  @override
+  Future<DocsListing> list(String project) =>
+      failing ? Future.error(const FileSystemException('sem acesso')) : super.list(project);
+}
+
 class _StoppedEngine extends MockEngineController {
   const _StoppedEngine();
 
@@ -59,6 +67,7 @@ class _StoppedEngine extends MockEngineController {
 
 void main() {
   setUp(() {
+    clearReferenceListingCache();
     final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
     view.physicalSize = const Size(1440, 900);
     view.devicePixelRatio = 1;
@@ -304,7 +313,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('group-reference')));
       await tester.pumpAndSettle();
       expect(_route(tester), '/p/demo-app/artifacts');
-      expect(find.text('nenhum documento'), findsOneWidget);
+      expect(find.text('Nenhum documento'), findsOneWidget);
       expect(find.byKey(const ValueKey('subtabs')), findsNothing);
       expect(find.byKey(const ValueKey('ref-item-adrs')), findsOneWidget);
       expect(_weight(tester, 'group-reference'), FontWeight.w600);
@@ -319,7 +328,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('ref-item-adrs')));
       await tester.pumpAndSettle();
       expect(_route(tester), '/p/demo-app/adrs');
-      expect(find.text('este projeto não tem ADRs'), findsOneWidget);
+      expect(find.text('Este projeto não tem ADRs'), findsOneWidget);
       expect(find.byKey(const ValueKey('ref-item-metrics')), findsOneWidget);
       expect(_weight(tester, 'group-reference'), FontWeight.w600);
       expect(find.byKey(const ValueKey('subtabs')), findsNothing);
@@ -381,7 +390,7 @@ void main() {
       testWidgets('ADRs without ADRs keeps the nav next to the empty message', (tester) async {
         await open(tester, '/p/demo-app/adrs');
 
-        final empty = find.text('este projeto não tem ADRs');
+        final empty = find.text('Este projeto não tem ADRs');
         expect(empty, findsOneWidget);
         expect(item('metrics'), findsOneWidget);
         expect(find.text('Deste ciclo'), findsNothing);
@@ -403,6 +412,26 @@ void main() {
           await tester.pumpWidget(const SizedBox());
         }
       });
+
+      for (final from in ['metrics', 'artifacts']) {
+        testWidgets('a listing that fails on $from is not served stale to the next nav', (tester) async {
+          final docs = _SwitchDocs();
+          await open(tester, '/p/demo-app/$from', docs: docs);
+          expect(item('spec.md'), findsOneWidget);
+
+          docs.failing = true;
+          await tester.tap(item(from == 'metrics' ? 'adrs' : 'plan.md'));
+          await tester.pumpAndSettle();
+          if (from == 'metrics') {
+            await tester.tap(item('metrics'));
+            await tester.pumpAndSettle();
+          }
+
+          await tester.tap(item(from == 'metrics' ? 'adrs' : 'metrics'));
+          await tester.pump();
+          expect(item('spec.md'), findsNothing);
+        });
+      }
 
       testWidgets('ADRs at 1100x700 with the detail open renders without overflow', (tester) async {
         tester.view.physicalSize = const Size(1100, 700);
@@ -442,9 +471,13 @@ void main() {
       GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/o/demo/fila');
       await tester.pumpAndSettle();
 
-      for (final label in ['Caixa de entrada', 'Para revisar', 'Sessões']) {
+      for (final label in ['Caixa de entrada', 'Para revisar', 'Conversas']) {
         expect(find.text(label), findsWidgets, reason: label);
       }
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('org-tab-sessions')), matching: find.text('Conversas')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('subtabs')), findsNothing);
       for (final g in ['group-cycle', 'group-talks', 'group-prs', 'group-reference']) {
         expect(find.byKey(ValueKey(g)), findsNothing, reason: g);
@@ -456,7 +489,7 @@ void main() {
       await tester.tap(tab);
       await tester.pumpAndSettle();
       expect(_route(tester), '/o/demo/revisar');
-      expect(find.text('nenhum PR esperando sua revisão'), findsOneWidget);
+      expect(find.text('Nenhum PR esperando sua revisão'), findsOneWidget);
     });
   });
 
@@ -468,7 +501,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Para revisar'));
     await tester.pumpAndSettle();
-    expect(find.text('nenhum PR esperando sua revisão'), findsOneWidget);
+    expect(find.text('Nenhum PR esperando sua revisão'), findsOneWidget);
     expect(
       GoRouter.of(tester.element(find.byType(Scaffold).first)).routerDelegate.currentConfiguration.uri.toString(),
       '/o/demo/revisar',

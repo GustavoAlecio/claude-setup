@@ -21,6 +21,7 @@ import '../launcher/command_palette.dart';
 import '../shell/shell_scope.dart';
 import 'session_view.dart';
 import 'session_labels.dart';
+import '../../core/theme/app_theme.dart';
 
 class SessionsPage extends StatefulWidget {
   const SessionsPage({super.key, required this.scope, this.sessionId});
@@ -109,7 +110,7 @@ class _SessionsPageState extends State<SessionsPage> {
         list,
         Expanded(
           child: switch (selected) {
-            null => const Center(child: Muted('Nenhuma sessão. Rode uma skill com ⌘K.', size: 13)),
+            null => const EmptyState('Nenhuma sessão', hint: 'Rode uma skill com ⌘K.'),
             final selected => SessionPanel(session: selected),
           },
         ),
@@ -170,7 +171,10 @@ class _SessionList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    Widget header(String t) => Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 6), child: Muted(t, size: 11));
+    Widget header(String t) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      child: Muted(t, size: TextSize.caption),
+    );
     return Container(
       width: 300,
       decoration: BoxDecoration(
@@ -186,11 +190,13 @@ class _SessionList extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: c.textPrimary,
                   side: BorderSide(color: c.borderStrong),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
                 onPressed: target == null ? null : () => showCommandPalette(context, target!, newConversation: true),
                 icon: const Icon(Icons.add, size: 16),
-                label: Text(org == null ? 'Nova conversa' : 'Nova atividade', style: const TextStyle(fontSize: 12)),
+                label: Text(
+                  org == null ? 'Nova conversa' : 'Nova atividade',
+                  style: const TextStyle(fontSize: TextSize.label),
+                ),
               ),
             ),
           Padding(
@@ -198,11 +204,11 @@ class _SessionList extends StatelessWidget {
             child: TextField(
               key: const ValueKey('sessions-search'),
               onChanged: onQuery,
-              style: const TextStyle(fontSize: 12.5),
+              style: const TextStyle(fontSize: TextSize.body),
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Buscar por título ou comando',
-                hintStyle: TextStyle(color: c.textMuted, fontSize: 12.5),
+                hintStyle: TextStyle(color: c.textMuted, fontSize: TextSize.body),
                 prefixIcon: Icon(Icons.search, size: 16, color: c.textMuted),
                 prefixIconConstraints: const BoxConstraints(minWidth: 32),
                 contentPadding: const EdgeInsets.symmetric(vertical: 8),
@@ -221,7 +227,7 @@ class _SessionList extends StatelessWidget {
                     : org == null
                     ? 'nenhuma sessão neste projeto ainda'
                     : 'nenhuma atividade nesta org ainda',
-                size: 12,
+                size: TextSize.label,
               ),
             ),
           for (final s in mine)
@@ -297,7 +303,7 @@ class _SessionTile extends StatelessWidget {
                           session.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.3),
+                          style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w500, height: 1.3),
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -305,7 +311,7 @@ class _SessionTile extends StatelessWidget {
                         [if (showProject) session.project, if (line.isNotEmpty) line].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: c.textMuted),
+                        style: TextStyle(fontSize: TextSize.label, color: c.textMuted),
                       ),
                       if (session.showsInterrupted)
                         Padding(
@@ -315,7 +321,7 @@ class _SessionTile extends StatelessWidget {
                             key: ValueKey('session-interrupted-${session.id}'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11, color: c.warn),
+                            style: TextStyle(fontSize: TextSize.caption, color: c.warn),
                           ),
                         ),
                     ],
@@ -425,7 +431,10 @@ class _TerminalSessionsState extends State<_TerminalSessions> {
                   Icon(Icons.terminal, size: 14, color: c.textMuted),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(_terminalSummary(_items), style: TextStyle(fontSize: 12, color: c.textMuted)),
+                    child: Text(
+                      _terminalSummary(_items),
+                      style: TextStyle(fontSize: TextSize.label, color: c.textMuted),
+                    ),
                   ),
                   Icon(_expanded ? Icons.expand_less : Icons.expand_more, size: 16, color: c.textMuted),
                 ],
@@ -456,7 +465,7 @@ class _TerminalSessionsState extends State<_TerminalSessions> {
                               t.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12.5, height: 1.3),
+                              style: const TextStyle(fontSize: TextSize.body, height: 1.3),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -468,7 +477,10 @@ class _TerminalSessionsState extends State<_TerminalSessions> {
                               ].join(' · '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11, color: t.live == null ? c.textMuted : c.running),
+                              style: TextStyle(
+                                fontSize: TextSize.caption,
+                                color: t.live == null ? c.textMuted : c.running,
+                              ),
                             ),
                           ],
                         ),

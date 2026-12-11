@@ -18,6 +18,7 @@ import '../../data/flow_aggregates.dart';
 import '../../data/models.dart';
 import '../../data/orgs.dart';
 import '../reference/reference_nav.dart';
+import '../../core/theme/app_theme.dart';
 
 class ArtifactsPage extends StatefulWidget {
   const ArtifactsPage({super.key, required this.projectName, this.doc});
@@ -59,7 +60,13 @@ class _ArtifactsPageState extends State<ArtifactsPage> with RefreshLoop<Artifact
   Future<void> sync() async {
     final repository = DocsScope.of(context);
     final project = widget.projectName;
-    final listing = await repository.list(project);
+    final DocsListing listing;
+    try {
+      listing = await repository.list(project);
+    } catch (_) {
+      forgetReferenceListing(project);
+      rethrow;
+    }
     cacheReferenceListing(project, listing);
     if (!mounted) return;
     setState(() => _listing = listing);
@@ -138,11 +145,11 @@ class _ArtifactsPageState extends State<ArtifactsPage> with RefreshLoop<Artifact
   }
 
   Widget _body(BuildContext context) {
-    if (refreshFailed) return const Center(child: Muted('não foi possível ler os documentos', size: 13));
+    if (refreshFailed) return const EmptyState('Não foi possível ler os documentos', error: true);
     final listing = _listing;
     if (listing == null) return const SizedBox.shrink();
     if (listing.artifacts.isEmpty && listing.details.isEmpty) {
-      return const Center(child: Muted('nenhum documento', size: 13));
+      return const EmptyState('Nenhum documento');
     }
     final open = _open;
     if (open == null || open.entry.rel != widget.doc) return const SizedBox.shrink();
@@ -188,7 +195,7 @@ class _DocHeader extends StatelessWidget {
             key: const ValueKey('artifact-title'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary),
+            style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600, color: c.textPrimary),
           ),
           if (gate != null) ...[
             const SizedBox(height: 4),
@@ -197,7 +204,7 @@ class _DocHeader extends StatelessWidget {
               key: const ValueKey('artifact-gate'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, color: c.textSecondary),
+              style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
             ),
           ],
         ],
@@ -229,7 +236,9 @@ class _DocToolbar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: Mono(rel, color: c.textMuted, size: 12)),
+          Expanded(
+            child: Mono(rel, color: c.textMuted, size: TextSize.label),
+          ),
           if (text != null)
             TextButton.icon(
               key: const ValueKey('artifact-copy'),
@@ -239,7 +248,7 @@ class _DocToolbar extends StatelessWidget {
                 messenger?.showSnackBar(const SnackBar(content: Text('conteúdo copiado')));
               },
               icon: const Icon(Icons.copy_rounded, size: 15),
-              label: const Text('Copiar', style: TextStyle(fontSize: 12)),
+              label: const Text('Copiar', style: TextStyle(fontSize: TextSize.label)),
             ),
           TextButton.icon(
             key: const ValueKey('artifact-reveal'),
@@ -250,7 +259,7 @@ class _DocToolbar extends StatelessWidget {
               }
             },
             icon: const Icon(Icons.folder_open_outlined, size: 15),
-            label: const Text('Mostrar no Finder', style: TextStyle(fontSize: 12)),
+            label: const Text('Mostrar no Finder', style: TextStyle(fontSize: TextSize.label)),
           ),
         ],
       ),

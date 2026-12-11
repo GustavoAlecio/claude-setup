@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
 import '../../core/widgets/primitives.dart';
 import '../../data/flow_aggregates.dart';
 import '../../data/models.dart';
@@ -11,6 +10,7 @@ import '../launcher/kickoff_form.dart';
 import '../sessions/session_view.dart';
 import 'awaiting_panel.dart';
 import 'flow_panels.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Fluxo width from which it shows the side panel next to the timeline; below it the panel is a drawer.
 const kFlowSplitWidth = 1200.0;
@@ -46,18 +46,13 @@ class FlowSidePanel extends StatelessWidget {
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ConstrainedBox(
+          AwaitingPanel(
+            projectName: projectName,
+            report: report,
+            cardGate: gate,
+            shownSessionId: session?.id,
             // Without a session below, a question gets the whole height so its "Responder" stays reachable.
-            constraints: BoxConstraints(maxHeight: constraints.maxHeight * (session == null ? 0.7 : 0.45)),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: AwaitingPanel(
-                projectName: projectName,
-                report: report,
-                cardGate: gate,
-                shownSessionId: session?.id,
-              ),
-            ),
+            maxHeight: constraints.maxHeight * (session == null ? 0.7 : 0.45),
           ),
           Expanded(
             child: session == null
@@ -80,13 +75,12 @@ class _NoSession extends StatelessWidget {
   Widget build(BuildContext context) {
     final project = this.project;
     final orphan = orphanStage;
-    final c = context.colors;
     return Center(
       key: const ValueKey('flow-no-session'),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Muted('nenhuma sessão ativa nesta etapa', size: 13),
+          const Muted('nenhuma sessão ativa nesta etapa', size: TextSize.body),
           if (orphan != null && project != null) ...[
             const SizedBox(height: 6),
             ConstrainedBox(
@@ -94,15 +88,17 @@ class _NoSession extends StatelessWidget {
               child: Muted(
                 'A etapa ${orphan.label} consta em andamento, mas a sessão dela não está rodando. '
                 'Retome rodando /${orphan.label} de novo.',
-                size: 12,
+                size: TextSize.label,
                 align: TextAlign.center,
               ),
             ),
             const SizedBox(height: 14),
             OutlinedButton.icon(
               key: const ValueKey('flow-orphan-resume'),
-              style: OutlinedButton.styleFrom(foregroundColor: c.accent),
-              onPressed: () => showCommandPalette(context, ProjectTarget(project), skill: orphan.label),
+              // A kickoff takes a card or a description, which only its form asks for.
+              onPressed: () => resumesThroughKickoffForm(orphan)
+                  ? showKickoffForm(context, project)
+                  : showCommandPalette(context, ProjectTarget(project), skill: orphan.label),
               icon: const Icon(Icons.play_arrow_rounded, size: 16),
               label: Text('Retomar /${orphan.label}'),
             ),
@@ -110,7 +106,6 @@ class _NoSession extends StatelessWidget {
           if (project?.cycle == null) ...[
             const SizedBox(height: 14),
             FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: context.colors.accent, foregroundColor: Colors.white),
               onPressed: project == null ? null : () => showKickoffForm(context, project),
               icon: const Icon(Icons.rocket_launch_outlined, size: 15),
               label: const Text('Kickoff'),

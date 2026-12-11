@@ -5,6 +5,7 @@ import '../../core/widgets/inline_markdown.dart';
 import '../../core/widgets/primitives.dart';
 import '../../data/inventory_models.dart';
 import 'about_widgets.dart';
+import '../../core/theme/app_theme.dart';
 
 const kOtherAgents = 'outros';
 
@@ -82,7 +83,7 @@ class _AboutInventoryState extends State<AboutInventory> {
             prefixIcon: Icon(Icons.search, size: 16),
             hintText: 'buscar em nome e descrição',
           ),
-          style: const TextStyle(fontSize: 13),
+          style: const TextStyle(fontSize: TextSize.body),
           onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
         ),
         SectionTitle('SKILLS (${inventory.skills.length})'),
@@ -108,7 +109,7 @@ class _AboutInventoryState extends State<AboutInventory> {
               Padding(
                 key: ValueKey('about-agent-group-$name'),
                 padding: const EdgeInsets.only(top: 6, bottom: 4),
-                child: Mono('$name (${agents.length})', size: 11),
+                child: Mono('$name (${agents.length})', size: TextSize.caption),
               ),
               for (final a in agents) _ItemTile(key: ValueKey(a.path), item: a, showTools: true),
             ],
@@ -182,7 +183,10 @@ class _ItemTileState extends State<_ItemTile> {
           children: [
             Row(
               children: [
-                Text(item.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                Text(
+                  item.name,
+                  style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(width: 8),
                 if (item.error == null) ModelPill(item.model),
                 for (final mark in widget.marks) ...[
@@ -205,11 +209,14 @@ class _ItemTileState extends State<_ItemTile> {
               ),
             if (widget.showTools && item.tools.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Mono('tools: ${item.tools.join(', ')}', color: c.textMuted, size: 11),
+              Mono('tools: ${item.tools.join(', ')}', color: c.textMuted, size: TextSize.caption),
             ],
             if (_expanded) ...[
               const SizedBox(height: 4),
-              SelectableText(item.path, style: TextStyle(fontSize: 11, color: c.textMuted)),
+              SelectableText(
+                item.path,
+                style: TextStyle(fontSize: TextSize.caption, color: c.textMuted),
+              ),
             ],
           ],
         ),

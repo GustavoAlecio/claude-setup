@@ -30,6 +30,7 @@ import '../../data/session_models.dart';
 import '../../data/sessions_repository.dart';
 import '../../engine/engine_config.dart';
 import 'kickoff_form.dart';
+import '../../core/theme/app_theme.dart';
 
 const _kickoffSkill = 'kickoff';
 
@@ -79,7 +80,7 @@ Future<void> showCommandPalette(
     OrgTarget(:final org) => org,
   };
   final config = context.read<ConfigCubit>().state.data;
-  final githubAccount = githubFor(org, config).account;
+  final launch = launchDefaults(org, config);
   final jumps = _jumpIndex(context, project, org, config);
   // Read once, like ⌘J does: every org, and the route is relative to where the palette was opened.
   final pending = pendingAttention(
@@ -93,9 +94,9 @@ Future<void> showCommandPalette(
     builder: (_) => _CommandPalette(
       target: target,
       sessions: sessions,
-      githubAccount: githubAccount,
+      githubAccount: launch.githubAccount,
       agentOf: (command) => agentFor(org, config, command),
-      permissionMode: effectivePermissionMode(null, org, config),
+      permissionMode: launch.permissionMode,
       startOnPrompt: newConversation && (target is OrgTarget || project != null),
       initialSkill: skill,
       onCreated: (s) => router.go(switch (target) {
@@ -351,7 +352,19 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
     if (_mode != _Mode.list) return;
     _navigated = false;
     _select();
+    _revealSelection();
   });
+
+  /// Typing moves the selection to another entry without a ↑↓: the list keeps its old scroll offset.
+  void _revealSelection() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final entries = _entries;
+      final anchor = _anchors[entries[_selectedIn(entries)].key]?.currentContext;
+      if (anchor == null) return;
+      unawaited(Scrollable.ensureVisible(anchor, duration: const Duration(milliseconds: 100)));
+    });
+  }
 
   void _select() {
     final query = _field.text.trim();
@@ -655,7 +668,7 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                         autofocus: true,
                         readOnly: _creating,
                         onChanged: _onChanged,
-                        style: const TextStyle(fontSize: 15),
+                        style: const TextStyle(fontSize: TextSize.title),
                         decoration: InputDecoration(
                           border: InputBorder.none,
                           hintText: switch (_mode) {
@@ -684,7 +697,7 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                                   padding: const EdgeInsets.only(right: 8),
                                   child: Center(
                                     widthFactor: 1,
-                                    child: Mono('/${_skill!.name}', color: c.accent, size: 14),
+                                    child: Mono('/${_skill!.name}', color: c.accent, size: TextSize.body),
                                   ),
                                 )
                               : Icon(
@@ -703,7 +716,10 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                     if (_error case final error?)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                        child: Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+                        child: Text(
+                          error,
+                          style: TextStyle(fontSize: TextSize.label, color: c.fail),
+                        ),
                       ),
                     if (_mode == _Mode.list) ...[
                       Divider(height: 1, color: c.border),
@@ -712,6 +728,7 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                         height: 360,
                         // Not a lazy list: the selected entry has to exist to be scrolled into view.
                         child: SingleChildScrollView(
+                          key: const ValueKey('palette-list'),
                           padding: const EdgeInsets.all(6),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -720,14 +737,17 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                               if (_skillsError case final error?)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                                  child: Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+                                  child: Text(
+                                    error,
+                                    style: TextStyle(fontSize: TextSize.label, color: c.fail),
+                                  ),
                                 ),
                               if (shortcuts.isNotEmpty) ...[
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                                   child: Muted(
                                     widget.target is OrgTarget ? 'Atalhos da org' : 'Atalhos do projeto',
-                                    size: 11,
+                                    size: TextSize.caption,
                                   ),
                                 ),
                                 ...shortcuts,
@@ -735,7 +755,7 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                               if (jumps.isNotEmpty) ...[
                                 const Padding(
                                   padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
-                                  child: Muted('Ir para', size: 11),
+                                  child: Muted('Ir para', size: TextSize.caption),
                                 ),
                                 ...jumps,
                               ],
@@ -755,8 +775,8 @@ class _CommandPaletteState extends State<_CommandPalette> with ImageAttachments<
                             child: Muted(
                               _mode == _Mode.list
                                   ? 'Digite para buscar conversas, documentos e decisões · esc fecha'
-                                  : '↵ iniciar · esc voltar · permissões aparecem na aba Sessões',
-                              size: 11,
+                                  : '↵ iniciar · esc voltar · permissões na aba Conversas',
+                              size: TextSize.caption,
                             ),
                           ),
                           if (_canStart) ...[
@@ -823,7 +843,7 @@ class _Item extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 13,
+        fontSize: TextSize.body,
         fontWeight: action ? FontWeight.w600 : null,
         color: onTap == null ? c.textMuted : c.textPrimary,
       ),
@@ -849,7 +869,7 @@ class _Item extends StatelessWidget {
                     detail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: action ? c.textSecondary : c.textMuted),
+                    style: TextStyle(fontSize: TextSize.label, color: action ? c.textSecondary : c.textMuted),
                   ),
                 ),
               ],

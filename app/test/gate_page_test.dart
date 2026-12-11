@@ -6,6 +6,7 @@ import 'package:claude_flow/app/app.dart';
 import 'package:claude_flow/app/mock_engine_controller.dart';
 import 'package:claude_flow/core/theme/app_colors.dart';
 import 'package:claude_flow/data/attention.dart';
+import 'package:claude_flow/data/docs_repository.dart';
 import 'package:claude_flow/data/flow_aggregates.dart';
 import 'package:claude_flow/data/mock_docs_repository.dart';
 import 'package:claude_flow/data/mock_flow_repository.dart';
@@ -64,6 +65,9 @@ class _Sessions extends MockSessionsRepository {
   Completer<void>? hold;
   bool fail = false;
 
+  /// Thrown as is, past the Exception handling of the session action.
+  Error? crash;
+
   void update() => _bump.add(null);
 
   @override
@@ -88,6 +92,7 @@ class _Sessions extends MockSessionsRepository {
   Future<void> answer(String id, String requestId, PermissionDecision decision, {Map<String, String>? answers}) async {
     answerCalls.add((id, requestId, decision, answers));
     if (hold case final hold?) await hold.future;
+    if (crash case final crash?) throw crash;
     if (fail) throw const SessionsException('engine parado', statusCode: 503);
     events[id] = [
       for (final e in events[id]!)
@@ -308,6 +313,15 @@ List<Question> _prQuestions() {
   ];
 }
 
+/// The read of `pr.diff` blows up with an `Error`, as a path outside the project does in the file repository.
+class _ThrowingDocs extends MockDocsRepository {
+  _ThrowingDocs() : super.empty();
+
+  @override
+  Future<DocText> read(String project, String rel) =>
+      rel == 'pr.diff' ? throw StateError('pr.diff ilegível') : super.read(project, rel);
+}
+
 MockDocsRepository _docs([String? diff]) => MockDocsRepository.empty()..write('pr.diff', diff ?? _deltaDiff());
 
 /// Opens `/p/<project>/gate/<gate>` over [projects] (the delta fixture by default) with [docs] as the docs repository.
@@ -510,6 +524,19 @@ void main() {
       expect(_send(tester).onPressed, isNotNull);
       expect(find.byIcon(Icons.radio_button_checked), findsNWidgets(3));
       expect(find.text('3 de 3 decididas'), findsOneWidget);
+    });
+
+    testWidgets('erro fora de Exception no envio reabilita o botão', (tester) async {
+      final (_, sessions) = await _deciding(tester);
+      sessions.crash = StateError('falha inesperada');
+      await _answerAll(tester);
+
+      // The error leaves the unawaited submit as an uncaught async error, which only a zone can observe.
+      Object? uncaught;
+      await runZonedGuarded(() => _tap(tester, 'gate-send'), (error, _) => uncaught = error);
+      await tester.pumpAndSettle();
+      expect(uncaught ?? tester.takeException(), isA<StateError>());
+      expect(_send(tester).onPressed, isNotNull);
     });
 
     testWidgets('gate sem perguntas: Ajustar pede texto, Aprovar envia o rótulo do pedido', (tester) async {
@@ -837,7 +864,7 @@ void main() {
         report: _report(),
         sessions: [_session('s-plan', status: SessionStatus.done, pending: 0)],
       );
-      expect(find.text('sessão encerrada, retome em Sessões'), findsOneWidget);
+      expect(find.text('sessão encerrada, retome em Conversas'), findsOneWidget);
     });
 
     testWidgets('voltar leva à última rota do shell', (tester) async {
@@ -1010,6 +1037,26 @@ void main() {
         expect(_send(tester).onPressed, isNotNull);
       });
     }
+
+    testWidgets('leitura do pr.diff que lança: cada ponto avisa, sem diff completo, e o envio funciona', (
+      tester,
+    ) async {
+      await _openPr(tester, docs: _ThrowingDocs());
+
+      expect(tester.takeException(), isNull);
+      expect(_key('gate-diff-error'), findsWidgets);
+      for (var i = 0; i < 2; i++) {
+        expect(
+          find.descendant(of: _key('gate-point-$i-excerpt'), matching: find.text('não foi possível ler o diff')),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('diff indisponível'), findsNothing);
+      expect(_key('gate-diff-full'), findsNothing);
+      await _tap(tester, 'gate-option-0-0');
+      await _tap(tester, 'gate-option-1-0');
+      expect(_send(tester).onPressed, isNotNull);
+    });
 
     testWidgets('âncora de caminho ausente do diff mostra trecho fora do diff e mantém o rótulo', (tester) async {
       await _openPr(
@@ -1547,6 +1594,29 @@ void main() {
           expect(tester.widget<Text>(_key('gate-map-node-${n.id}-count')).data, contains('arquivo'), reason: n.id);
         }
       }
+    });
+  });
+
+  group('GateMapEdgesPainter.shouldRepaint', () {
+    const edge = MapEdge(from: 'a', to: 'b');
+    GateMapEdgesPainter painter({Color color = Colors.grey, Offset to = const Offset(10, 20)}) =>
+        GateMapEdgesPainter(edges: [(index: 0, edge: edge, from: Offset.zero, to: to)], color: color);
+
+    test('same color and geometry in new instances does not repaint', () {
+      expect(painter().shouldRepaint(painter()), isFalse);
+    });
+
+    test('another end point repaints', () {
+      expect(painter().shouldRepaint(painter(to: const Offset(10, 30))), isTrue);
+    });
+
+    test('another color repaints', () {
+      expect(painter().shouldRepaint(painter(color: Colors.red)), isTrue);
+    });
+
+    test('another number of edges repaints', () {
+      final none = GateMapEdgesPainter(edges: const [], color: Colors.grey);
+      expect(painter().shouldRepaint(none), isTrue);
     });
   });
 

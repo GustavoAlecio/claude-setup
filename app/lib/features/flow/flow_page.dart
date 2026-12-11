@@ -67,12 +67,37 @@ class _FlowView extends StatefulWidget {
   State<_FlowView> createState() => _FlowViewState();
 }
 
-class _FlowViewState extends State<_FlowView> {
+class _FlowViewState extends State<_FlowView> with SessionLauncher<_FlowView> {
+  static const _startKey = 'cycle-start';
+
   late bool _timelineOpen = widget.stage != null;
   bool _detailsOpen = false;
-  // Kept here so the draft survives `_FlowMain` being remounted when the width crosses [kFlowSplitWidth].
+  // The draft, the create in flight and its error live here so they survive `_FlowMain` being remounted when the
+  // width crosses [kFlowSplitWidth].
   final _startText = TextEditingController();
   String? _startPathError;
+
+  @override
+  String get logName => 'CycleStart';
+
+  void _start(Project project, String command) {
+    final launch = launchDefaults(project.org, context.read<ConfigCubit>().state.data);
+    final cwd = project.path;
+    if (cwd == null) {
+      setState(() => _startPathError = missingProjectPathError(project));
+      return;
+    }
+    unawaited(
+      launchSession(
+        _startKey,
+        project.name,
+        command,
+        cwd: cwd,
+        githubAccount: launch.githubAccount,
+        permissionMode: launch.permissionMode,
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -137,8 +162,12 @@ class _FlowViewState extends State<_FlowView> {
           onToggleTimeline: () => setState(() => _timelineOpen = !_timelineOpen),
           onToggleDetails: () => setState(() => _detailsOpen = !_detailsOpen),
           startText: _startText,
-          startPathError: _startPathError,
-          onStartPathError: (error) => setState(() => _startPathError = error),
+          startCreating: isCreating(_startKey),
+          startError: _startPathError ?? createError(_startKey),
+          onStartEdited: () {
+            if (_startPathError != null) setState(() => _startPathError = null);
+          },
+          onStart: _start,
         );
         return split
             ? _split(c, main, side)
@@ -186,13 +215,12 @@ class _FlowViewState extends State<_FlowView> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: c.textPrimary,
                     side: BorderSide(color: c.borderStrong),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   ),
                   onPressed: () => Scaffold.of(context).openEndDrawer(),
                   icon: const Icon(Icons.forum_outlined, size: 15),
                   label: Text(
                     pending > 0 ? 'Sessão da etapa · $pending aguardando' : 'Sessão da etapa',
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: TextSize.label),
                   ),
                 ),
               ),
@@ -218,8 +246,10 @@ class _FlowMain extends StatelessWidget {
     required this.onToggleTimeline,
     required this.onToggleDetails,
     required this.startText,
-    required this.startPathError,
-    required this.onStartPathError,
+    required this.startCreating,
+    required this.startError,
+    required this.onStartEdited,
+    required this.onStart,
   });
 
   final String projectName;
@@ -235,14 +265,18 @@ class _FlowMain extends StatelessWidget {
   final VoidCallback onToggleTimeline;
   final VoidCallback onToggleDetails;
   final TextEditingController startText;
-  final String? startPathError;
-  final ValueChanged<String?> onStartPathError;
+  final bool startCreating;
+  final String? startError;
+  final VoidCallback onStartEdited;
+  final void Function(Project project, String command) onStart;
 
   void _act(BuildContext context, Project project, CycleNow now) {
     if (now.route case final route?) {
       context.go(route);
     } else if (now.kind == CycleNowKind.paused) {
       unawaited(resumeCycle(context, project));
+    } else if (now.kind == CycleNowKind.stalled && resumesThroughKickoffForm(project.cycle?.stage)) {
+      unawaited(showKickoffForm(context, project));
     } else {
       unawaited(showCommandPalette(context, ProjectTarget(project), skill: now.skill));
     }
@@ -267,8 +301,10 @@ class _FlowMain extends StatelessWidget {
                       projectName: projectName,
                       project: project,
                       text: startText,
-                      pathError: startPathError,
-                      onPathError: onStartPathError,
+                      creating: startCreating,
+                      error: startError,
+                      onEdited: onStartEdited,
+                      onSubmit: onStart,
                     ),
             ),
           ),
@@ -360,16 +396,18 @@ class _CycleFooter extends StatelessWidget {
               branch,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontFamily: monoFamily, fontSize: 12, color: c.textSecondary),
+              style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: c.textSecondary),
             ),
           ),
         _CycleCostText(key: const ValueKey('flow-cycle-cost'), project: project, cycle: cycle),
         CycleMenu(project: project),
         TextButton(
           key: const ValueKey('cycle-details-toggle'),
-          style: TextButton.styleFrom(foregroundColor: c.accent),
           onPressed: onToggleDetails,
-          child: Text(detailsOpen ? 'ocultar detalhes' : 'detalhes do ciclo', style: const TextStyle(fontSize: 12)),
+          child: Text(
+            detailsOpen ? 'ocultar detalhes' : 'detalhes do ciclo',
+            style: const TextStyle(fontSize: TextSize.label),
+          ),
         ),
       ],
     );
@@ -387,61 +425,46 @@ class _KickoffRunning extends StatelessWidget {
     key: const ValueKey('flow-kickoff-running'),
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text('Kickoff em andamento', style: TextStyle(fontSize: 14, color: context.colors.textPrimary)),
+      Text(
+        'Kickoff em andamento',
+        style: TextStyle(fontSize: TextSize.body, color: context.colors.textPrimary),
+      ),
       const SizedBox(height: 6),
-      Muted(session.title, size: 12.5),
+      Muted(session.title, size: TextSize.body),
     ],
   );
 }
 
-/// Without a cycle and without a kickoff running: what the user types here starts the cycle ([startCommand]).
+/// Without a cycle and without a kickoff running: what the user types here starts the cycle ([startCommand]). The
+/// session is created by whoever owns [onSubmit]; this box only shows [creating] and [error].
 class _CycleStart extends StatefulWidget {
   const _CycleStart({
     required this.projectName,
     required this.project,
     required this.text,
-    required this.pathError,
-    required this.onPathError,
+    required this.creating,
+    required this.error,
+    required this.onEdited,
+    required this.onSubmit,
   });
 
   /// Of the route; the title falls back to it while the project is unknown.
   final String projectName;
   final Project? project;
   final TextEditingController text;
-  final String? pathError;
-  final ValueChanged<String?> onPathError;
+  final bool creating;
+  final String? error;
+  final VoidCallback onEdited;
+  final void Function(Project project, String command) onSubmit;
 
   @override
   State<_CycleStart> createState() => _CycleStartState();
 }
 
-class _CycleStartState extends State<_CycleStart> with SessionLauncher<_CycleStart> {
-  static const _key = 'cycle-start';
+class _CycleStartState extends State<_CycleStart> {
   static const _counterFrom = 18000;
 
   TextEditingController get _text => widget.text;
-
-  @override
-  String get logName => 'CycleStart';
-
-  void _submit(Project project, String command) {
-    final config = context.read<ConfigCubit>().state.data;
-    final cwd = project.path;
-    if (cwd == null) {
-      widget.onPathError(missingProjectPathError(project));
-      return;
-    }
-    unawaited(
-      launchSession(
-        _key,
-        project.name,
-        command,
-        cwd: cwd,
-        githubAccount: githubFor(project.org, config).account,
-        permissionMode: effectivePermissionMode(null, project.org, config),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -449,12 +472,14 @@ class _CycleStartState extends State<_CycleStart> with SessionLauncher<_CycleSta
     final project = widget.project;
     final config = context.watch<ConfigCubit>().state.data;
     final tracker = project == null ? null : orgConfigOf(config, project.org)?.tracker;
-    final creating = isCreating(_key);
+    final creating = widget.creating;
     final length = _text.text.length;
     final tooLong = length > kKickoffMaxChars;
     final command = startCommand(_text.text, tracker);
-    final submit = project == null || command == null || tooLong || creating ? null : () => _submit(project, command);
-    final error = widget.pathError ?? createError(_key);
+    final submit = project == null || command == null || tooLong || creating
+        ? null
+        : () => widget.onSubmit(project, command);
+    final error = widget.error;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: ConstrainedBox(
@@ -466,7 +491,7 @@ class _CycleStartState extends State<_CycleStart> with SessionLauncher<_CycleSta
           children: [
             Text(
               'O que você quer fazer em ${project?.name ?? widget.projectName}?',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.heading, fontWeight: FontWeight.w600, color: c.textPrimary),
             ),
             const SizedBox(height: 6),
             Muted(
@@ -474,7 +499,7 @@ class _CycleStartState extends State<_CycleStart> with SessionLauncher<_CycleSta
                   ? 'Descreva com suas palavras. Não precisa estar completo: o que faltar vira pergunta.'
                   : 'Descreva com suas palavras ou cole o número de um card. Não precisa estar completo: o que '
                         'faltar vira pergunta.',
-              size: 13,
+              size: TextSize.body,
             ),
             const SizedBox(height: 14),
             CallbackShortcuts(
@@ -493,10 +518,10 @@ class _CycleStartState extends State<_CycleStart> with SessionLauncher<_CycleSta
                 maxLines: 8,
                 keyboardType: TextInputType.multiline,
                 onChanged: (_) {
-                  if (widget.pathError != null) widget.onPathError(null);
+                  widget.onEdited();
                   setState(() {});
                 },
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: TextSize.body),
                 decoration: InputDecoration(
                   counterText: length > _counterFrom ? '$length/$kKickoffMaxChars' : null,
                   errorText: tooLong ? 'descrição acima de $kKickoffMaxChars caracteres' : null,
@@ -509,7 +534,7 @@ class _CycleStartState extends State<_CycleStart> with SessionLauncher<_CycleSta
                 child: Text(
                   error,
                   key: const ValueKey('cycle-start-error'),
-                  style: TextStyle(fontSize: 12, color: c.fail),
+                  style: TextStyle(fontSize: TextSize.label, color: c.fail),
                 ),
               ),
             const SizedBox(height: 12),
@@ -517,23 +542,24 @@ class _CycleStartState extends State<_CycleStart> with SessionLauncher<_CycleSta
               children: [
                 FilledButton(
                   key: const ValueKey('cycle-start-submit'),
-                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: Colors.white),
                   onPressed: submit,
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('Começar'),
                       SizedBox(width: 8),
-                      Opacity(opacity: 0.7, child: Text('⌘↵', style: TextStyle(fontSize: 12))),
+                      Opacity(
+                        opacity: 0.7,
+                        child: Text('⌘↵', style: TextStyle(fontSize: TextSize.label)),
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
                 TextButton(
                   key: const ValueKey('cycle-start-more'),
-                  style: TextButton.styleFrom(foregroundColor: c.accent),
                   onPressed: project == null || creating ? null : () => showKickoffForm(context, project),
-                  child: const Text('mais opções', style: TextStyle(fontSize: 12)),
+                  child: const Text('mais opções', style: TextStyle(fontSize: TextSize.label)),
                 ),
               ],
             ),
@@ -629,7 +655,10 @@ class _RunSummary extends StatelessWidget {
       title: 'Última execução',
       trailing: TextButton(
         onPressed: () => context.go('/p/$project/runs'),
-        child: Text('abrir', style: TextStyle(color: c.accent, fontSize: 12)),
+        child: Text(
+          'abrir',
+          style: TextStyle(color: c.accent, fontSize: TextSize.label),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -660,12 +689,15 @@ class _RunSummary extends StatelessWidget {
                     child: Text(
                       '${blocked.id} bloqueou: mesma falha em ${blocked.attempts.map((a) => a.tier).toSet().length} tiers. '
                       'Diagnóstico pronto — decisão sua.',
-                      style: TextStyle(fontSize: 12.5, color: c.textPrimary),
+                      style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
                     ),
                   ),
                   TextButton(
-                    onPressed: () => context.go('/p/$project/runs/${run.id}/${blocked.id}'),
-                    child: Text('ver diagnóstico', style: TextStyle(color: c.fail, fontSize: 12)),
+                    onPressed: () => context.go(taskLocation(project, run.id, blocked.id)),
+                    child: Text(
+                      'ver diagnóstico',
+                      style: TextStyle(color: c.fail, fontSize: TextSize.label),
+                    ),
                   ),
                 ],
               ),
@@ -677,9 +709,16 @@ class _RunSummary extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 children: [
-                  SizedBox(width: 28, child: Mono(t.id, color: c.textMuted, size: 11)),
+                  SizedBox(
+                    width: 28,
+                    child: Mono(t.id, color: c.textMuted, size: TextSize.caption),
+                  ),
                   Expanded(
-                    child: Text(t.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
+                    child: Text(
+                      t.title,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: TextSize.body),
+                    ),
                   ),
                   ComplexityTag(t.complexity, risk: t.risk),
                   const SizedBox(width: 16),
@@ -704,8 +743,11 @@ class _Stat extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-        Muted(label, size: 11),
+        Text(
+          value,
+          style: const TextStyle(fontSize: TextSize.heading, fontWeight: FontWeight.w600),
+        ),
+        Muted(label, size: TextSize.caption),
       ],
     ),
   );
@@ -746,7 +788,7 @@ class _CycleCostText extends StatelessWidget {
               'sem orçamento (Configurações)',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: c.textMuted),
+              style: TextStyle(fontSize: TextSize.caption, color: c.textMuted),
             ),
           ),
         ],
@@ -788,7 +830,7 @@ class _BudgetBanner extends StatelessWidget {
                 over
                     ? 'O ciclo passou do orçamento: ${usd(cost)} de ${usd(budget)}.'
                     : 'O ciclo já usou ${(cost / budget * 100).round()}% do orçamento: ${usd(cost)} de ${usd(budget)}.',
-                style: TextStyle(fontSize: 12.5, color: c.textPrimary),
+                style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
               ),
             ),
           ],

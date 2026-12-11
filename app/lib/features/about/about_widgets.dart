@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/primitives.dart';
 import '../../data/inventory_models.dart';
 import '../../data/models.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Stage → skill links use the skill's directory, not its frontmatter `name`.
 String skillDir(InventoryItem skill) {
@@ -35,8 +36,10 @@ class SectionTitle extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.only(top: 20, bottom: 8), child: Muted(text, size: 11));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 20, bottom: 8),
+    child: Muted(text, size: TextSize.caption),
+  );
 }
 
 class ErrorText extends StatelessWidget {
@@ -45,5 +48,8 @@ class ErrorText extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(text, style: TextStyle(fontSize: 12, color: context.colors.fail));
+  Widget build(BuildContext context) => Text(
+    text,
+    style: TextStyle(fontSize: TextSize.label, color: context.colors.fail),
+  );
 }

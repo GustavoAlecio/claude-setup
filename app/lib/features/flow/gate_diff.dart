@@ -12,7 +12,7 @@ import '../reviews/reviews_diff.dart';
 const kGateDiffFileLines = 400;
 
 /// The `caminho:início-fim` label of a `pr` point and its excerpt of the diff. [diff] carries `null` data when the
-/// diff is unavailable; while it loads nothing is drawn.
+/// diff is unavailable and an error when reading it threw; while it loads nothing is drawn.
 class GatePointDiff extends StatelessWidget {
   const GatePointDiff({super.key, required this.index, required this.anchor, required this.diff});
 
@@ -26,16 +26,24 @@ class GatePointDiff extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Mono(anchor.label, size: 11.5, key: ValueKey('gate-point-$index-anchor')),
+        Mono(anchor.label, size: TextSize.label, key: ValueKey('gate-point-$index-anchor')),
         const SizedBox(height: 6),
         KeyedSubtree(
           key: ValueKey('gate-point-$index-excerpt'),
           child: switch (diff) {
+            AsyncSnapshot(hasError: true) => const Muted(
+              'não foi possível ler o diff',
+              key: ValueKey('gate-diff-error'),
+              size: TextSize.label,
+            ),
             AsyncSnapshot(connectionState: ConnectionState.done, data: final files?) => _excerpt(
               c,
               diffExcerpt(files, anchor),
             ),
-            AsyncSnapshot(connectionState: ConnectionState.done) => const Muted('diff indisponível', size: 12),
+            AsyncSnapshot(connectionState: ConnectionState.done) => const Muted(
+              'diff indisponível',
+              size: TextSize.label,
+            ),
             _ => const SizedBox.shrink(),
           },
         ),
@@ -44,7 +52,7 @@ class GatePointDiff extends StatelessWidget {
   }
 
   Widget _excerpt(AppColors c, DiffExcerpt excerpt) {
-    if (excerpt.blocks.isEmpty) return const Muted('trecho fora do diff', size: 12);
+    if (excerpt.blocks.isEmpty) return const Muted('trecho fora do diff', size: TextSize.label);
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: c.border),
@@ -61,7 +69,7 @@ class GatePointDiff extends StatelessWidget {
           if (excerpt.omitted > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
-              child: Muted('mais ${countLabel(excerpt.omitted, 'linha')}', size: 11.5),
+              child: Muted('mais ${countLabel(excerpt.omitted, 'linha')}', size: TextSize.label),
             ),
         ],
       ),
@@ -78,7 +86,7 @@ class _Gap extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     child: Text(
       '⋯',
-      style: TextStyle(fontFamily: monoFamily, fontSize: 12, color: context.colors.textMuted),
+      style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: context.colors.textMuted),
     ),
   );
 }
@@ -114,7 +122,7 @@ class _GateDiffFullState extends State<GateDiffFull> {
             children: [
               Text(
                 'Diff completo',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.textPrimary),
+                style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textPrimary),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -139,7 +147,7 @@ class _GateDiffFullState extends State<GateDiffFull> {
                       file.path,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontFamily: monoFamily, fontSize: 12, color: c.textPrimary),
+                      style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: c.textPrimary),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -174,7 +182,7 @@ class _FileLines extends StatelessWidget {
       children.add(
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 4, 8, 2),
-          child: Mono(hunk.header, size: 11, color: context.colors.textMuted),
+          child: Mono(hunk.header, size: TextSize.caption, color: context.colors.textMuted),
         ),
       );
       for (final line in hunk.lines) {
@@ -190,7 +198,7 @@ class _FileLines extends StatelessWidget {
       children.add(
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
-          child: Muted('mais ${countLabel(rest, 'linha')} neste arquivo', size: 11.5),
+          child: Muted('mais ${countLabel(rest, 'linha')} neste arquivo', size: TextSize.label),
         ),
       );
     }

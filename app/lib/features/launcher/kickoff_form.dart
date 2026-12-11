@@ -16,6 +16,7 @@ import '../../data/orgs.dart';
 import '../../data/session_models.dart';
 import '../../data/sessions_repository.dart';
 import '../../engine/engine_config.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Without a [project] there is nowhere to start the session, so nothing opens.
 Future<void> showKickoffForm(BuildContext context, Project? project) async {
@@ -23,16 +24,16 @@ Future<void> showKickoffForm(BuildContext context, Project? project) async {
   final router = GoRouter.of(context);
   final sessions = SessionsScope.of(context);
   final config = context.read<ConfigCubit>().state.data;
-  final githubAccount = githubFor(project.org, config).account;
+  final launch = launchDefaults(project.org, config);
   await showDialog<void>(
     context: context,
     barrierColor: Colors.black54,
     builder: (_) => _KickoffForm(
       project: project,
       sessions: sessions,
-      githubAccount: githubAccount,
+      githubAccount: launch.githubAccount,
       tracker: orgConfigOf(config, project.org)?.tracker,
-      permissionMode: effectivePermissionMode(null, project.org, config),
+      permissionMode: launch.permissionMode,
       onCreated: (s) => router.go('/p/${s.project}/sessions/${s.id}'),
     ),
   );
@@ -184,7 +185,7 @@ class _KickoffFormState extends State<_KickoffForm> {
                               'Este projeto já tem o ciclo «${cycle.feature ?? widget.project.name}» em '
                               '${cycle.stage.label}. Um card diferente faz o /kickoff perguntar se você quer '
                               'resetar esse ciclo antes de começar o novo.',
-                              style: TextStyle(fontSize: 12, color: c.textPrimary),
+                              style: TextStyle(fontSize: TextSize.label, color: c.textPrimary),
                             ),
                           ),
                         ],
@@ -207,7 +208,7 @@ class _KickoffFormState extends State<_KickoffForm> {
                           _idError = null;
                           _error = null;
                         }),
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: TextSize.body),
                         decoration: InputDecoration(
                           labelText: 'ID do card no ${tracker.kind.label}',
                           hintText: 'opcional · ${cardIdHint(tracker)}',
@@ -221,7 +222,7 @@ class _KickoffFormState extends State<_KickoffForm> {
                       'Org sem tracker: descreva o trabalho. Configure o tracker da org em Configurações para '
                       'puxar cards por ID.',
                       key: ValueKey('kickoff-no-tracker'),
-                      size: 12,
+                      size: TextSize.label,
                     ),
                   const SizedBox(height: 12),
                   TextField(
@@ -237,7 +238,7 @@ class _KickoffFormState extends State<_KickoffForm> {
                       _descriptionError = null;
                       _error = null;
                     }),
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: TextSize.body),
                     decoration: InputDecoration(
                       labelText: 'Descrição',
                       alignLabelWithHint: true,
@@ -265,14 +266,14 @@ class _KickoffFormState extends State<_KickoffForm> {
                       ),
                       if (hasId) ...[
                         const SizedBox(width: 12),
-                        const Flexible(child: Muted('ignorado com ID', size: 11)),
+                        const Flexible(child: Muted('ignorado com ID', size: TextSize.caption)),
                       ],
                     ],
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Flexible(child: Muted('Permissões desta sessão', size: 11)),
+                      const Flexible(child: Muted('Permissões desta sessão', size: TextSize.caption)),
                       const SizedBox(width: 10),
                       PermissionModeMenu(
                         key: const ValueKey('kickoff-permission-mode'),
@@ -285,22 +286,23 @@ class _KickoffFormState extends State<_KickoffForm> {
                   if (_error case final error?)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+                      child: Text(
+                        error,
+                        style: TextStyle(fontSize: TextSize.label, color: c.fail),
+                      ),
                     ),
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      const Expanded(child: Muted('⌘↵ iniciar · esc fechar · roda no engine local', size: 11)),
+                      const Expanded(
+                        child: Muted('⌘↵ iniciar · esc fechar · roda no engine local', size: TextSize.caption),
+                      ),
                       TextButton(
                         onPressed: _creating ? null : () => Navigator.of(context).pop(),
                         child: const Text('Cancelar'),
                       ),
                       const SizedBox(width: 8),
-                      FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: Colors.white),
-                        onPressed: _creating ? null : _submit,
-                        child: const Text('Iniciar'),
-                      ),
+                      FilledButton(onPressed: _creating ? null : _submit, child: const Text('Iniciar')),
                     ],
                   ),
                 ],

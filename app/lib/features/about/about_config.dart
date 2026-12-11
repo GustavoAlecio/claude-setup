@@ -15,6 +15,7 @@ import '../../data/orgs.dart';
 import '../../engine/engine_config.dart';
 import '../../engine/engine_supervisor.dart';
 import 'about_widgets.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Read-only: edits go through Configurações, the only screen that writes `.dashboard.json`.
 class AboutConfig extends StatelessWidget {
@@ -39,7 +40,7 @@ class AboutConfig extends StatelessWidget {
           child: TextButton.icon(
             onPressed: () => context.go('/settings'),
             icon: const Icon(Icons.edit, size: 14),
-            label: const Text('Editar em Configurações', style: TextStyle(fontSize: 12)),
+            label: const Text('Editar em Configurações', style: TextStyle(fontSize: TextSize.label)),
           ),
         ),
         const SectionTitle('Orgs'),
@@ -100,7 +101,10 @@ class AboutConfig extends StatelessWidget {
         _Row(label: 'claudeHome', value: claudeHome),
         if (engine?.versionWarning case final warning?) ...[
           const SizedBox(height: 8),
-          Text(warning, style: TextStyle(fontSize: 12, color: c.warn)),
+          Text(
+            warning,
+            style: TextStyle(fontSize: TextSize.label, color: c.warn),
+          ),
         ],
       ],
     );
@@ -128,10 +132,16 @@ class _Row extends StatelessWidget {
         children: [
           SizedBox(
             width: 180,
-            child: Text(label, style: TextStyle(fontSize: 12, color: c.textMuted)),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: TextSize.label, color: c.textMuted),
+            ),
           ),
           Expanded(
-            child: SelectableText(value, style: TextStyle(fontSize: 12, color: c.textPrimary)),
+            child: SelectableText(
+              value,
+              style: TextStyle(fontSize: TextSize.label, color: c.textPrimary),
+            ),
           ),
           IconButton(
             tooltip: 'Copiar',

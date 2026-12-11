@@ -15,6 +15,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from glob_util import glob_re  # noqa: E402
+
 
 def parse_front(text):
     m = re.match(r"^---\n(.*?)\n---", text, re.S)
@@ -35,28 +38,6 @@ def parse_front(text):
             v = v.strip("'\"")
         meta[k.strip()] = v
     return meta
-
-
-def glob_re(pattern):
-    out, i = "", 0
-    while i < len(pattern):
-        c = pattern[i]
-        if pattern.startswith("**/", i):
-            out += "(?:.*/)?"
-            i += 3
-        elif pattern.startswith("**", i):
-            out += ".*"
-            i += 2
-        elif c == "*":
-            out += "[^/]*"
-            i += 1
-        elif c == "?":
-            out += "[^/]"
-            i += 1
-        else:
-            out += re.escape(c)
-            i += 1
-    return re.compile("^" + out + "$")
 
 
 def load(repo, d):

@@ -18,6 +18,7 @@ import '../../data/github_parser.dart';
 import '../../data/github_repository.dart';
 import '../../data/models.dart';
 import '../../data/orgs.dart';
+import '../../data/time_text.dart';
 
 const _logName = 'InboxPage';
 
@@ -114,19 +115,22 @@ class _InboxPageState extends State<InboxPage> with SessionLauncher {
         children: [
           Row(
             children: [
-              Expanded(child: label == null ? const SizedBox.shrink() : Muted(label, size: 12)),
+              Expanded(child: label == null ? const SizedBox.shrink() : Muted(label, size: TextSize.label)),
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: c.textSecondary),
                 onPressed: hasEndpoint ? () => unawaited(cubit.refresh()) : null,
                 icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('Recarregar', style: TextStyle(fontSize: 12)),
+                label: const Text('Recarregar', style: TextStyle(fontSize: TextSize.label)),
               ),
             ],
           ),
           for (final alert in _sshAlerts)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(alert, style: TextStyle(fontSize: 12, color: c.warn)),
+              child: Text(
+                alert,
+                style: TextStyle(fontSize: TextSize.label, color: c.warn),
+              ),
             ),
           if (state.error case final error?)
             ErrorRetryRow(error, onRetry: hasEndpoint ? () => unawaited(cubit.refresh()) : null),
@@ -138,10 +142,10 @@ class _InboxPageState extends State<InboxPage> with SessionLauncher {
   Widget _body(BuildContext context, InboxState state, bool hasEndpoint, List<Project> projects) {
     final inbox = state.inbox;
     if (inbox == null) {
-      if (!hasEndpoint) return const Center(child: Muted('engine iniciando', size: 13));
+      if (!hasEndpoint) return const Center(child: Muted('engine iniciando', size: TextSize.body));
       return const SizedBox.shrink();
     }
-    if (inbox.items.isEmpty) return const Center(child: Muted('nenhum PR esperando sua revisão', size: 13));
+    if (inbox.items.isEmpty) return const EmptyState('Nenhum PR esperando sua revisão');
     final now = DateTime.now();
     final footer = inboxFooter(inbox.items, projects);
     return ListView(
@@ -175,11 +179,12 @@ class _InboxPageState extends State<InboxPage> with SessionLauncher {
               key: const ValueKey('inbox-footer'),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (footer.missing.isNotEmpty) Muted('sem checkout local: ${footer.missing.join(', ')}', size: 12),
+                if (footer.missing.isNotEmpty)
+                  Muted('sem checkout local: ${footer.missing.join(', ')}', size: TextSize.label),
                 for (final (name, n) in footer.ambiguous)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Muted('checkout ambíguo: $name ($n cópias); defina cwds.$name', size: 12),
+                    child: Muted('checkout ambíguo: $name ($n cópias); defina cwds.$name', size: TextSize.label),
                   ),
               ],
             ),
@@ -238,7 +243,7 @@ class _ItemRow extends StatelessWidget {
                         item.title.isEmpty ? '—' : item.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: TextSize.body),
                       ),
                     ),
                     if (item.isDraft) ...[const SizedBox(width: 8), Pill(label: 'rascunho', color: c.idle, dot: false)],
@@ -254,7 +259,10 @@ class _ItemRow extends StatelessWidget {
           if (createError case final error?)
             Padding(
               padding: const EdgeInsets.only(left: _wNumber, top: 6),
-              child: Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+              child: Text(
+                error,
+                style: TextStyle(fontSize: TextSize.label, color: c.fail),
+              ),
             ),
         ],
       ),
@@ -263,7 +271,7 @@ class _ItemRow extends StatelessWidget {
 
   Widget _number(AppColors c) {
     final uri = item.url == null ? null : Uri.tryParse(item.url!);
-    const style = TextStyle(fontFamily: monoFamily, fontSize: 12.5, fontWeight: FontWeight.w600);
+    const style = TextStyle(fontFamily: monoFamily, fontSize: TextSize.body, fontWeight: FontWeight.w600);
     final label = '#${item.number}';
     if (uri == null || !opensExternally(uri)) return Text(label, style: style.copyWith(color: c.textSecondary));
     return Align(
@@ -281,7 +289,7 @@ class _ItemRow extends StatelessWidget {
     final button = OutlinedButton(
       key: ValueKey('inbox-review-${item.number}'),
       onPressed: cwd == null || creating ? null : () => onReview(cwd),
-      child: const Text('Revisar', style: TextStyle(fontSize: 12)),
+      child: const Text('Revisar', style: TextStyle(fontSize: TextSize.label)),
     );
     return Align(
       alignment: Alignment.centerLeft,

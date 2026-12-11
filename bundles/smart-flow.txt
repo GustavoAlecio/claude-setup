@@ -21,6 +21,7 @@ bin/archive-cycle.sh
 bin/get-project.sh
 bin/to-slug.sh
 bin/wf-checkpoint.sh
+bin/wf-run.sh
 bin/wf-event.py
 bin/wf_gate.py
 bin/gate_g0.py
@@ -30,3 +31,5 @@ bin/tot-stats.py
 bin/to-app.py
 bin/wf-report.py
 bin/harness-audit.py
+bin/eval-case.py
+bin/eval-report.py

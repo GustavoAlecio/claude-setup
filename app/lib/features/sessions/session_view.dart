@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +15,6 @@ import '../../core/widgets/model_menu.dart';
 import '../../core/widgets/permission_mode.dart';
 import '../../core/widgets/primitives.dart';
 import '../../data/docs_repository.dart';
-import '../../data/models.dart';
 import '../../data/orgs.dart';
 import '../../data/session_models.dart';
 import '../../data/session_reducer.dart';
@@ -52,7 +52,7 @@ const _interruptible = {SessionStatus.starting, SessionStatus.running, SessionSt
 typedef RequestOverride = Widget? Function(SessionDetail detail, QuestionRequest request);
 
 /// One session's detail: header (status, mode, Interromper), the feed with answerable cards, and the composer.
-/// Shared by Sessões and the Fluxo side panel; owns the session's stream.
+/// Shared by Conversas and the Fluxo side panel; owns the session's stream.
 class SessionPanel extends StatelessWidget {
   const SessionPanel({super.key, required this.session, this.requestOverride});
 
@@ -108,6 +108,54 @@ class _SessionBodyState extends State<_SessionBody> {
   /// Work blocks the user toggled, by position in `feedBlocks`; the others follow `workOpenByDefault`.
   final _open = <int, bool>{};
 
+  /// Blocks that stopped being open by default while the user was reading further up: kept open so the content
+  /// under their eyes does not collapse. Dropped when the user comes back to the end.
+  final _autoOpen = <int>{};
+
+  /// Written by the feed's scroll position; read here only when an event arrives.
+  final nearEnd = ValueNotifier<bool>(true);
+  Set<int> _defaultOpen = const {};
+  (int, SessionStatus)? _decidedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    nearEnd.addListener(_onNearEnd);
+  }
+
+  @override
+  void dispose() {
+    nearEnd.dispose();
+    super.dispose();
+  }
+
+  void _onNearEnd() {
+    if (!nearEnd.value || _autoOpen.isEmpty) return;
+    void drop() {
+      if (mounted) setState(_autoOpen.clear);
+    }
+
+    // The scroll position can notify while the feed is laid out, where setState is not allowed.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => drop());
+    } else {
+      drop();
+    }
+  }
+
+  void _decideAutoOpen(List<FeedBlock> blocks, int eventCount, SessionStatus status) {
+    if (_decidedAt == (eventCount, status)) return;
+    _decidedAt = (eventCount, status);
+    final now = {
+      for (final (i, b) in blocks.indexed)
+        if (b.work && workOpenByDefault(blocks, i, status)) i,
+    };
+    if (!nearEnd.value) {
+      _autoOpen.addAll(_defaultOpen.difference(now).where((i) => !_open.containsKey(i)));
+    }
+    _defaultOpen = now;
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
@@ -122,7 +170,8 @@ class _SessionBodyState extends State<_SessionBody> {
         sessionAction(context, () => sessions.answer(s.id, requestId, decision, answers: answers));
     final agy = s.provider == AgentProvider.antigravity;
     final blocks = feedBlocks(events);
-    bool isOpen(int i) => _open[i] ?? workOpenByDefault(blocks, i, s.status);
+    _decideAutoOpen(blocks, events.length, s.status);
+    bool isOpen(int i) => _open[i] ?? (_autoOpen.contains(i) || workOpenByDefault(blocks, i, s.status));
     // A link to a file the agent wrote ("artefato de sessão") opens it here; anything else keeps the default.
     void onLink(Uri uri) {
       final name = artifactLinkName(uri);
@@ -165,6 +214,7 @@ class _SessionBodyState extends State<_SessionBody> {
           ),
         Expanded(
           child: _Feed(
+            nearEnd: nearEnd,
             version: (detail?.lastSeq, events.length, partialText.length, partialThinking.length, s.status),
             children: [
               if (s.isOrgSession) ...[
@@ -255,14 +305,14 @@ class _WorkHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            Icon(open ? Icons.expand_more : Icons.chevron_right, size: 16, color: color),
+            DisclosureChevron(open: open, size: 16, color: color),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 workLine(block.steps, block.seconds, errors: block.errors),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5, color: color),
+                style: TextStyle(fontSize: TextSize.body, color: color),
               ),
             ),
           ],
@@ -295,7 +345,7 @@ class _Header extends StatelessWidget {
         s.command,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontFamily: monoFamily, fontSize: 13, color: c.textPrimary),
+        style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.body, color: c.textPrimary),
       ),
     );
     final details = <Widget>[
@@ -333,7 +383,7 @@ class _Header extends StatelessWidget {
       key: const ValueKey('session-title'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary),
+      style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600, color: c.textPrimary),
     );
     final meta = Text(
       [
@@ -344,7 +394,7 @@ class _Header extends StatelessWidget {
       key: const ValueKey('session-meta'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: 12, color: c.textSecondary),
+      style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
     );
     final aside = s.canAskAside
         ? IconButton(
@@ -359,11 +409,10 @@ class _Header extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               foregroundColor: c.fail,
               side: BorderSide(color: c.fail.withValues(alpha: 0.5)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             ),
             onPressed: () => sessionAction(context, () => sessions.interrupt(s.id)),
             icon: const Icon(Icons.stop_rounded, size: 16),
-            label: const Text('Interromper', style: TextStyle(fontSize: 12)),
+            label: const Text('Interromper', style: TextStyle(fontSize: TextSize.label)),
           )
         : null;
     return Container(
@@ -471,7 +520,7 @@ class _AsideDialogState extends State<_AsideDialog> {
         children: [
           const Muted(
             'Abre uma conversa que vê tudo o que esta sessão fez, só lê, e não entra no contexto dela.',
-            size: 12.5,
+            size: TextSize.body,
           ),
           const SizedBox(height: 12),
           CallbackShortcuts(
@@ -524,14 +573,14 @@ class _AsideBanner extends StatelessWidget {
                   : 'Pergunta à parte de “${parent.title}”: vê o que ela fez e não entra no contexto dela.',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: c.textSecondary),
+              style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
             ),
           ),
           if (parent != null)
             TextButton(
               key: const ValueKey('aside-back'),
               onPressed: () => GoRouter.of(context).go(sessionLocation(parent)),
-              child: const Text('Ver a original', style: TextStyle(fontSize: 12)),
+              child: const Text('Ver a original', style: TextStyle(fontSize: TextSize.label)),
             ),
         ],
       ),
@@ -542,7 +591,9 @@ class _AsideBanner extends StatelessWidget {
 /// Opens at the end, follows new content only while the user is within [_followSlack] of it, and otherwise offers
 /// a button back to the end.
 class _Feed extends StatefulWidget {
-  const _Feed({required this.version, required this.children});
+  const _Feed({required this.nearEnd, required this.version, required this.children});
+
+  final ValueNotifier<bool> nearEnd;
 
   /// Changes whenever content is appended or grows (events, tool results, streaming deltas, status).
   final Object version;
@@ -578,7 +629,9 @@ class _FeedState extends State<_Feed> {
   }
 
   void _onScroll() {
-    if (_newBelow && _nearEnd) setState(() => _newBelow = false);
+    final near = _nearEnd;
+    widget.nearEnd.value = near;
+    if (_newBelow && near) setState(() => _newBelow = false);
   }
 
   @override
@@ -599,6 +652,7 @@ class _FeedState extends State<_Feed> {
       final p = _controller.position;
       if (p.pixels >= p.maxScrollExtent) return;
       p.jumpTo(p.maxScrollExtent);
+      widget.nearEnd.value = true;
       if (tries > 1) _toEnd(tries - 1);
     });
   }
@@ -611,7 +665,6 @@ class _FeedState extends State<_Feed> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Stack(
       children: [
         Positioned.fill(
@@ -630,14 +683,9 @@ class _FeedState extends State<_Feed> {
             child: Center(
               child: FilledButton(
                 key: const ValueKey('session-new-messages'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.accent,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                  visualDensity: VisualDensity.compact,
-                ),
+                style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
                 onPressed: _jumpToEnd,
-                child: const Text('↓ novas mensagens', style: TextStyle(fontSize: 12)),
+                child: const Text('↓ novas mensagens', style: TextStyle(fontSize: TextSize.label)),
               ),
             ),
           ),
@@ -711,13 +759,13 @@ class _Directories extends StatelessWidget {
       key: const ValueKey('session-directories'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Muted('DIRETÓRIOS', size: 10),
+        const Muted('DIRETÓRIOS', size: TextSize.caption),
         const SizedBox(height: 6),
-        if (session.cwd case final cwd?) Mono(cwd, color: c.textPrimary, size: 12),
+        if (session.cwd case final cwd?) Mono(cwd, color: c.textPrimary, size: TextSize.label),
         for (final dir in session.additionalDirectories)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Mono(dir, color: c.textSecondary, size: 12),
+            child: Mono(dir, color: c.textSecondary, size: TextSize.label),
           ),
       ],
     );
@@ -754,18 +802,13 @@ class _DetachedBanner extends StatelessWidget {
                         'ela aberta, o app segue num ramo novo e o terminal não vê o que for feito aqui.'
                   : 'O processo desta sessão terminou com o app. Retomar reanexa com o histórico completo; '
                         'uma permissão que estava pendente é refeita pelo modelo.',
-              style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+              style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
             ),
           ),
           if (resumable)
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: c.accent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-              ),
               onPressed: onResume,
-              child: const Text('Retomar', style: TextStyle(fontSize: 12)),
+              child: const Text('Retomar', style: TextStyle(fontSize: TextSize.label)),
             ),
         ],
       ),
@@ -871,7 +914,7 @@ class _ComposerState extends State<_Composer> with ImageAttachments<_Composer> {
                         },
                         minLines: 1,
                         maxLines: 5,
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: TextSize.body),
                         decoration: InputDecoration(
                           isDense: true,
                           hintText: widget.waiting
@@ -879,10 +922,10 @@ class _ComposerState extends State<_Composer> with ImageAttachments<_Composer> {
                               : enabled
                               ? 'Responder à sessão…  (⌘↵ envia · ⌘V cola imagem)'
                               : 'Sessão encerrada',
-                          hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                          hintStyle: TextStyle(color: c.textMuted, fontSize: TextSize.body),
                           errorText: _blocked,
                           errorMaxLines: 3,
-                          errorStyle: TextStyle(color: c.fail, fontSize: 12),
+                          errorStyle: TextStyle(color: c.fail, fontSize: TextSize.label),
                           filled: true,
                           fillColor: c.surface,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -917,7 +960,7 @@ class _ComposerState extends State<_Composer> with ImageAttachments<_Composer> {
 }
 
 Color _modelColor(AppColors c, String model) {
-  final tier = Tier.values.where((t) => model.contains(t.name)).firstOrNull;
+  final tier = tierOfModel(model);
   return tier == null ? c.idle : c.tier(tier);
 }
 
@@ -945,7 +988,7 @@ class _FailureActions extends StatelessWidget {
           ),
           onPressed: () => sessionAction(context, () => sessions.send(s.id, 'Continue de onde parou.')),
           icon: const Icon(Icons.refresh, size: 15),
-          label: const Text('Tentar de novo', style: TextStyle(fontSize: 12)),
+          label: const Text('Tentar de novo', style: TextStyle(fontSize: TextSize.label)),
         ),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 220),

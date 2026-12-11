@@ -336,7 +336,7 @@ gate_ok "g['questions'][0]['answer'] is None and g['status']=='open'" "round 1 b
 mkb other "d['summary']='Outro resumo.'"
 wfr brief plan --workflow-dir "$B" --file "$BD/other.json" >/dev/null
 gate_ok "g['summary']=='Outro resumo.' and g['round']==1" "another file replaces the round 1 block"
-for k in round status answer history cut; do
+for k in round status answer history cut decided_at; do
   mkb "forbid-$k" "d['$k']=1"
   brief_refused "with $k" "$k: campo do script" --file "$BD/forbid-$k.json"
 done
@@ -414,6 +414,9 @@ show_q "d['questions'][0]['header']=='Q1'" "without header the id heads the ques
 mkb dotted "d['questions'][0]['prefers']={'author':'a','critic':'b'}; d['questions'][0]['options'][0]['consequence']='Testável por e2e!'"
 wfr brief plan --workflow-dir "$B" --file "$BD/dotted.json" >/dev/null
 show_q "[o['description'] for o in d['questions'][0]['options']]==['Testável por e2e! Preferida pelo autor.','Depende do modelo. Preferida pelo crítico.']" "a consequence already ending in punctuation gets no extra dot"
+mkb suffixed "d['questions'][0]['options'][0]['label']='No script (Recomendado)'"
+wfr brief plan --workflow-dir "$B" --file "$BD/suffixed.json" >/dev/null
+show_q "[o['label'] for o in d['questions'][0]['options']]==['No script (Recomendado)','Na skill']" "a label already ending in the recommended suffix does not get it twice"
 mkb header "d['questions'][0]['header']='Regra parada'"
 wfr brief plan --workflow-dir "$B" --file "$BD/header.json" >/dev/null
 gate_ok "g['questions'][0]['header']=='Regra parada'" "brief keeps the header"
@@ -442,6 +445,12 @@ refused() {
   grep -qF -- "$want" "$AD/err" || fail "$label: stderr '$(cat "$AD/err")' lacks '$want'"
 }
 ans() { wfr answer plan --workflow-dir "$A" "$@"; }
+STAMPED="__import__('re').fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', g.get('decided_at') or '')"
+pin_decided() {
+  python3 -c "
+import json,sys; r=json.load(open(sys.argv[1])); g=[s for s in r['stages'] if s['stage']=='plan'][0]['gate']
+g['decided_at']='2000-01-01T00:00:00Z'; json.dump(r,open(sys.argv[1],'w'),indent=2)" "$1/report.json"
+}
 aq() { python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert $1, d" "$(wfr show plan --workflow-dir "$A")" || fail "$2"; }
 mka two "d['questions'].append(dict(d['questions'][0], id='Q2', text='Quem grava o bloco?', prefers={'author':'a','critic':'b'}))"
 printf 'Prefiro um terceiro caminho.\n' > "$AD/free.md"
@@ -461,17 +470,21 @@ refused "--text-file alone with questions" "--text-file sem --question só vale 
 refused "--option without --question" "--option exige --question" answer plan --workflow-dir "$A" --option a
 ans --question Q2 --option a
 agate "g['status']=='approved'" "all answers equal to assumed approve the block"
+agate "$STAMPED" "the answer that approves stamps decided_at"
+pin_decided "$A"
 aq "d['status']=='approved' and d['questions']==[]" "show of an approved block asks nothing"
 report_snap "$A"; ans --question Q2 --option a
 report_untouched "$A" "repeating a recorded answer on an approved block is a no-op"
+agate "g['decided_at']=='2000-01-01T00:00:00Z'" "repeating the answer keeps decided_at"
 refused "another answer on an approved block" "answer plan: bloco já está approved" answer plan --workflow-dir "$A" --question Q2 --option b
 refused "--reject on an approved block" "bloco já está approved" answer plan --workflow-dir "$A" --reject
 
 wfr brief plan --workflow-dir "$A" --file "$AD/two.json" >/dev/null
 agate "g['status']=='open' and g['round']==1 and all(q['answer'] is None for q in g['questions'])" "round 1 brief over approved replaces it"
+agate "'decided_at' not in g" "a replaced block starts without decided_at"
 ans --question Q1 --option a
 ans --question Q2 --option b
-agate "g['status']=='revising'" "an answer other than assumed leads to revising"
+agate "g['status']=='revising' and 'decided_at' not in g" "an answer other than assumed leads to revising, with no decided_at"
 F=$(tmp)
 printf '{"feature":"Feat Ft","start_date":"2026-06-04T00:00:00Z"}' > "$F/current.json"
 wfr stage-start plan --workflow-dir "$F"
@@ -500,9 +513,12 @@ report_untouched "$A" "the same file over an open round 2 is a no-op"
 refused "another file over an open round 2" "bloco open na rodada 2 só aceita o mesmo arquivo" brief plan --workflow-dir "$A" --file "$AD/two.json"
 ans --question Q3 --option a
 agate "g['status']=='approved' and g['round']==2" "round 2 approves"
+agate "$STAMPED" "round 2 approval stamps decided_at"
+pin_decided "$A"
 refused "another file over an approved round 2" "bloco approved na rodada 2 só aceita o mesmo arquivo" brief plan --workflow-dir "$A" --file "$AD/r2dup.json"
 report_snap "$A"; wfr brief plan --workflow-dir "$A" --file "$AD/r2.json" >/dev/null
 report_untouched "$A" "the same file over an approved round 2 keeps the answers"
+agate "g['decided_at']=='2000-01-01T00:00:00Z'" "the same file over an approved round 2 keeps decided_at"
 
 python3 -c "
 import json,sys; r=json.load(open(sys.argv[1])); g=[s for s in r['stages'] if s['stage']=='plan'][0]['gate']
@@ -547,7 +563,10 @@ assert g['round']==2 and g['history']==[{'round':1,'questions':[],'answer':{'tex
 wfr answer plan --workflow-dir "$R" --approve
 python3 -c "
 import json,sys; g=[s for s in json.load(open(sys.argv[1]))['stages'] if s['stage']=='plan'][0]['gate']
-assert g['status']=='approved', g" "$R/report.json" || fail "--approve without pending approves"
+assert g['status']=='approved' and $STAMPED, g" "$R/report.json" || fail "--approve without pending approves and stamps decided_at"
+pin_decided "$R"
+report_snap "$R"; wfr answer plan --workflow-dir "$R" --approve
+report_untouched "$R" "--approve again keeps decided_at"
 wfr brief plan --workflow-dir "$R" --file "$AD/noq.json" >/dev/null 2>&1 && fail "another file over approved round 2 must refuse"
 R2=$(tmp)
 printf '{"feature":"Feat Rj2","start_date":"2026-06-03T00:00:00Z"}' > "$R2/current.json"
@@ -556,15 +575,26 @@ wfr brief plan --workflow-dir "$R2" --file "$AD/two.json" >/dev/null
 wfr answer plan --workflow-dir "$R2" --reject
 python3 -c "
 import json,sys; g=[s for s in json.load(open(sys.argv[1]))['stages'] if s['stage']=='plan'][0]['gate']
-assert g['status']=='rejected', g" "$R2/report.json" || fail "--reject writes rejected"
-wfr answer plan --workflow-dir "$R2" --reject
+assert g['status']=='rejected' and $STAMPED, g" "$R2/report.json" || fail "--reject writes rejected and stamps decided_at"
+pin_decided "$R2"
+report_snap "$R2"; wfr answer plan --workflow-dir "$R2" --reject
+report_untouched "$R2" "--reject again keeps decided_at"
+R3=$(tmp)
+printf '{"feature":"Feat Rj3","start_date":"2026-06-05T00:00:00Z"}' > "$R3/current.json"
+wfr stage-start plan --workflow-dir "$R3"
+wfr brief plan --workflow-dir "$R3" --file "$AD/noq.json" >/dev/null
+pin_decided "$R3"
+wfr answer plan --workflow-dir "$R3" --approve
+python3 -c "
+import json,sys; g=[s for s in json.load(open(sys.argv[1]))['stages'] if s['stage']=='plan'][0]['gate']
+assert g['status']=='approved' and g['decided_at']=='2000-01-01T00:00:00Z', g" "$R3/report.json" || fail "a decided_at already on the block is never overwritten"
 got=0; wfr answer plan --workflow-dir "$R2" --question Q1 --option a >/dev/null 2>&1 || got=$?
 [ "$got" = 2 ] || fail "answer on a rejected block: expected exit 2, got $got"
 got=0; wfr answer tasks --workflow-dir "$R2" --approve >/dev/null 2>"$AD/err" || got=$?
 [ "$got" = 2 ] && grep -qF "answer tasks: bloco ausente" "$AD/err" || fail "answer without a block"
 
-echo "- wf-report: glob_match is pure and keeps the glob_re of adr-index"
-HOME="$HOME_BIN_SHIM" python3 - "$BIN/wf-report.py" "$BIN/adr-index.py" <<'PY' || fail "glob_match and check_glob"
+echo "- wf-report: glob_match is pure and shares glob_util with adr-index"
+HOME="$HOME_BIN_SHIM" python3 - "$BIN/wf-report.py" "$BIN/glob_util.py" <<'PY' || fail "glob_match and check_glob"
 import importlib.util, sys
 
 def load(name, path):
@@ -572,7 +602,7 @@ def load(name, path):
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     return m
 
-wr, adr = load("wf_report", sys.argv[1]), load("adr_index", sys.argv[2])
+wr, gu = load("wf_report", sys.argv[1]), load("glob_util", sys.argv[2])
 cases = {
     "star stays in one dir": ("bin/*.py", "bin/x/y.py", False),
     "star matches a file": ("bin/*.py", "bin/a.py", True),
@@ -587,13 +617,35 @@ cases = {
     "leading **/ matches the root": ("**/test_*.py", "test_a.py", True),
     "leading **/ matches nested": ("**/test_*.py", "a/b/test_a.py", True),
     "question mark is one char": ("bin/?.py", "bin/ab.py", False),
+    "class matches one of its chars": ("lib/[ab].dart", "lib/a.dart", True),
+    "class is not a literal": ("lib/[ab].dart", "lib/[ab].dart", False),
+    "class rejects other chars": ("lib/[ab].dart", "lib/c.dart", False),
+    "class range": ("lib/[a-c].dart", "lib/b.dart", True),
+    "negated class": ("lib/[!ab].dart", "lib/c.dart", True),
+    "negated class rejects its chars": ("lib/[!ab].dart", "lib/a.dart", False),
+    "negated class stays in one dir": ("lib[!a]x.dart", "lib/x.dart", False),
+    "caret inside a class is a char": ("lib/[^a].dart", "lib/^.dart", True),
+    "caret inside a class does not negate": ("lib/[^a].dart", "lib/b.dart", False),
+    "braces are alternatives": ("lib/{x,y}.dart", "lib/y.dart", True),
+    "braces reject the rest": ("lib/{x,y}.dart", "lib/z.dart", False),
+    "braces are not a literal": ("lib/{x,y}.dart", "lib/{x,y}.dart", False),
+    "wildcards inside braces": ("{lib,test}/**/*_{a,b*}.dart", "test/x/y_bz.dart", True),
+    "braces with a trailing slash": ("{lib,test}/", "test/a/b.dart", True),
+    "unclosed bracket is literal": ("lib/[ab.dart", "lib/[ab.dart", True),
+    "empty class is literal": ("lib/[].dart", "lib/[].dart", True),
+    "invalid range is literal": ("lib/[z-a].dart", "lib/[z-a].dart", True),
+    "unclosed brace is literal": ("lib/{x,y.dart", "lib/{x,y.dart", True),
+    "nested braces are literal": ("lib/{a,{b,c}}.dart", "lib/{a,{b,c}}.dart", True),
+    "nested braces do not expand": ("lib/{a,{b,c}}.dart", "lib/a.dart", False),
 }
 for name, (glob, path, want) in cases.items():
     assert wr.glob_match(glob, path) is want, name
-for glob in ("bin/*.py", "bin/**", "**/x/*.md", "a?b", "docs/a.b+c", "x/**/y", "README.md", "[ab]*"):
-    assert wr.glob_re(glob).pattern == adr.glob_re(glob).pattern, f"parity: {glob}"
-    for path in ("bin/a.py", "bin/x/y.py", "x/y", "x/a/b/y", "README.md", "a.b+c", "docs/a.b+c", "aab", "[ab]z"):
-        assert bool(wr.glob_re(glob).match(path)) == bool(adr.glob_re(glob).match(path)), f"parity: {glob} {path}"
+for glob, pattern in (("bin/*.py", r"^bin/[^/]*\.py$"), ("a?b", r"^a[^/]b$"), ("bin/**", r"^bin/.*$"),
+                      ("**/x", r"^(?:.*/)?x$"), ("{x,y}", r"^(?:x|y)$"), ("[!ab]", r"^[^/ab]$")):
+    assert gu.glob_re(glob).pattern == pattern, f"glob_re pattern: {glob}"
+assert wr.glob_re.__module__ == "glob_util", "wf-report uses the glob_util glob_re"
+assert gu.brace_end("{a,b}c", 0) == 4 and gu.brace_end("{a,b", 0) == 0, "brace_end"
+assert gu.compiles("[ab]") and not gu.compiles("[z-a]"), "compiles"
 for bad in ("", " ", "/etc/x", "a/../b", "..", "./bin/a.py", "bin\\a.py", "a" * 121):
     try:
         wr.check_glob("g", bad)
@@ -601,6 +653,31 @@ for bad in ("", " ", "/etc/x", "a/../b", "..", "./bin/a.py", "bin\\a.py", "a" * 
         continue
     raise AssertionError(f"check_glob accepted {bad!r}")
 assert wr.check_glob("g", "bin/a..b.py") == "bin/a..b.py", "dots inside a name are not a .. segment"
+PY
+
+echo "- wf-report: a round 1 resend with a broken git keeps the previous map; list_changed times out"
+FAKEGIT=$(tmp)
+printf '#!/bin/sh\nsleep 30\n' > "$FAKEGIT/git"; chmod +x "$FAKEGIT/git"
+HOME="$HOME_BIN_SHIM" FAKEGIT="$FAKEGIT" python3 - "$BIN/wf-report.py" <<'PY' || fail "pr_map_refs round 1 and list_changed timeout"
+import importlib.util, os, sys, time
+
+spec = importlib.util.spec_from_file_location("wf_report", sys.argv[1])
+wr = importlib.util.module_from_spec(spec); spec.loader.exec_module(wr)
+
+refs = {"base": "b1", "tree": "t1"}
+prev_map = {"summary": "anterior", "nodes": [], "edges": []}
+plan_block = {"map": {"summary": "plano", "nodes": [], "edges": []}}
+report = {"stages": [{"stage": wr.GATE_OWNER["plan"], "gate": plan_block},
+                     {"stage": wr.GATE_OWNER["pr"], "gate": dict(refs, round=1, status="open", map=prev_map)}]}
+got, reason = wr.pr_map_refs(report, dict(refs), None, "git indisponível")
+assert got == dict(refs, map=prev_map) and reason is None, (got, reason)
+
+wr.GIT_TIMEOUT = 1
+os.environ["PATH"] = os.environ["FAKEGIT"] + os.pathsep + os.environ["PATH"]
+start = time.monotonic()
+files, why = wr.list_changed(os.environ["FAKEGIT"], "a", "b")
+assert files is None and "git diff passou de" in why, (files, why)
+assert time.monotonic() - start < 5, "list_changed did not honor GIT_TIMEOUT"
 PY
 
 echo "- wf-report: plan map contract, refusals, drop-map and rounds"
@@ -985,6 +1062,15 @@ case("a folded dir named outros joins the tail", six, outros_small, lambda m, b:
     assert_([n["id"] for n in m["nodes"]][6:] == ["unplanned:a", "unplanned:outros"]),
     single_outros(m, ["b/1.py", "b/2.py", "outros/1.py"]),
 ))
+case("brackets and braces",
+     {"nodes": [node("cls", "new", "lib/[ab].dart"), node("alt", "changed", "lib/{x,y}.dart"),
+                node("open", "new", "lib/[c.dart", "lib/{d,e.dart")]},
+     ["lib/a.dart", "lib/y.dart", "lib/[c.dart", "lib/{d,e.dart", "lib/c.dart", "lib/d.dart"], lambda m, b: (
+    assert_(b["cls"]["built"] == "planned" and b["cls"]["files"] == ["lib/a.dart"]),
+    assert_(b["alt"]["built"] == "planned" and b["alt"]["files"] == ["lib/y.dart"]),
+    assert_(b["open"]["files"] == ["lib/[c.dart", "lib/{d,e.dart"]),
+    assert_(b["unplanned:lib"]["files"] == ["lib/c.dart", "lib/d.dart"]),
+))
 case("ties are alphabetical", {"nodes": []}, ["zz/a.py", "aa/b.py", "mm/c.py", "mm/d.py"],
      lambda m, b: assert_([n["id"] for n in m["nodes"]] == ["unplanned:mm", "unplanned:aa", "unplanned:zz"]))
 deep = "very/long/directory/path/that/goes/on"
@@ -1205,6 +1291,11 @@ gate_status() {
 import json,sys; s=[x for x in json.load(open(sys.argv[1]))['stages'] if x['stage']==sys.argv[2]][0]
 print(s['gate']['status'])" "$GW/report.json" "$1"
 }
+gate_decided() {
+  python3 -c "
+import json,re,sys; s=[x for x in json.load(open(sys.argv[1]))['stages'] if x['stage']==sys.argv[2]][0]
+print(s['gate'].get('decided_at', 'absent'))" "$GW/report.json" "$1"
+}
 owner_of() { case $1 in spec) echo challenge ;; pr) echo complete ;; *) echo "$1" ;; esac; }
 table() {
   case $1 in
@@ -1258,6 +1349,15 @@ printf '{"summary": "Sem decisão.", "artifact": "plan.md", "questions": []}' > 
 wfr stage-start plan --workflow-dir "$GW"
 wfr brief plan --workflow-dir "$GW" --file "$GT/noq.json" >/dev/null
 [ "$(gate plan)" = skip ] && [ "$(gate_status plan)" = passed ] || fail "plan without questions passes"
+[[ "$(gate_decided plan)" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || fail "gate that writes passed stamps decided_at (got $(gate_decided plan))"
+python3 -c "
+import json,sys; r=json.load(open(sys.argv[1])); g=[s for s in r['stages'] if s['stage']=='plan'][0]['gate']
+g['decided_at']='2000-01-01T00:00:00Z'; json.dump(r,open(sys.argv[1],'w'),indent=2)" "$GW/report.json"
+[ "$(gate plan)" = skip ] && [ "$(gate_decided plan)" = 2000-01-01T00:00:00Z ] || fail "gate on a passed block keeps decided_at"
+python3 -c "
+import json,sys; r=json.load(open(sys.argv[1])); g=[s for s in r['stages'] if s['stage']=='plan'][0]['gate']
+g['status']='open'; json.dump(r,open(sys.argv[1],'w'),indent=2)" "$GW/report.json"
+[ "$(gate plan)" = skip ] && [ "$(gate_status plan)" = passed ] && [ "$(gate_decided plan)" = 2000-01-01T00:00:00Z ] || fail "gate never overwrites a decided_at already on the block"
 wfr stage-start plan --workflow-dir "$GW"
 [ "$(gate plan)" = ask ] || fail "stage-start plan after passed drops the block and the gate asks"
 
@@ -1858,5 +1958,31 @@ cat > "$G/src/semmapa.json" <<'JSON'
 JSON
 bash "$G/gen.sh" >/dev/null 2>"$T/err" && fail "gen.sh with repo and no map must fail"
 grep -q "semmapa.json tem repo e o gate pr ficou sem map" "$T/err" || fail "gen.sh guard message: $(cat "$T/err")"
+
+echo "- eval-case: capture pins base/final, resets ladder state and picks the accepted tests as oracle"
+T=$(tmp); H=$(tmp); git -C "$T" init -q
+echo a > "$T/a.dart"; git -C "$T" add .; git -C "$T" -c user.email=t@t -c user.name=t commit -qm init
+BASE=$("$BIN/wf-checkpoint.sh" create "$T")
+mkdir -p "$T/test/helpers"; echo b > "$T/b.dart"; echo t > "$T/test/b_test.dart"; echo h > "$T/test/helpers/fake.dart"
+FINAL=$("$BIN/wf-checkpoint.sh" create "$T")
+C="$H/projects/p/history/2026-01-01_x"; R="$C/runs/impl-1"; mkdir -p "$R/checkpoints"
+echo "$FINAL" > "$R/checkpoints/T1.tree"; echo "# plan" > "$C/plan.md"; echo "# spec" > "$C/spec.md"
+cat > "$R/args.json" <<JSON
+{"project_path": "$T", "checkpoint": "$BASE", "stack_name": "flutter", "stack": {"name": "flutter", "source_ext": [".dart"]},
+ "tasks": [{"id": "T1", "complexity": "M", "tier0": "sonnet", "tier": "opus", "attempts": 3, "feedback": {"mode": "x"}}]}
+JSON
+echo '{"tasks": [{"id": "T1", "status": "done", "tier0": "sonnet", "tier": "opus", "attempts": 3, "escalations": [{}]}], "trace": [{"tokens_out": 10}]}' > "$R/result.json"
+: > "$R/events.jsonl"
+HOME="$H" python3 "$BIN/eval-case.py" capture --cycle "$C" --setup "true" >/dev/null || fail "capture"
+python3 - "$H/.claude/evals/cases/p_2026-01-01_x/case.json" "$BASE" "$FINAL" <<'PY' || fail "case.json"
+import json, sys
+c = json.load(open(sys.argv[1]))
+assert (c["base_tree"], c["final_tree"]) == (sys.argv[2], sys.argv[3]), c
+assert c["hidden_tests"] == ["test/b_test.dart"] and c["hidden_support"] == ["test/helpers/fake.dart"], c
+assert c["tasks"] == [{"id": "T1", "complexity": "M", "tier0": "sonnet"}], c["tasks"]
+assert c["setup"] == [{"cwd": ".", "cmd": ["true"]}] and c["baseline"]["tokens_out"] == 10, c
+PY
+[ "$(git -C "$T" rev-parse 'refs/evals/p_2026-01-01_x/base^{tree}')" = "$BASE" ] || fail "base ref"
+[ "$(git -C "$T" rev-parse 'refs/evals/p_2026-01-01_x/final^{tree}')" = "$FINAL" ] || fail "final ref"
 
 echo "OK"

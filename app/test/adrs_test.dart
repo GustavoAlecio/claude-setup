@@ -329,7 +329,7 @@ void main() {
   testWidgets('project without ADRs shows the empty message', (tester) async {
     final router = await _open(tester, '/p/demo-app/adrs', inventory: const MockInventoryRepository.empty());
 
-    expect(find.text('este projeto não tem ADRs'), findsOneWidget);
+    expect(find.text('Este projeto não tem ADRs'), findsOneWidget);
     expect(_location(router), '/p/demo-app/adrs');
   });
 

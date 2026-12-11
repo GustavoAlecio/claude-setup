@@ -1,6 +1,6 @@
 # Smart Flow
 
-A staged workflow for non-trivial tasks. Planning stages are judgment work and run on a strong model with a human gate. Execution stages run as [dynamic workflows](https://code.claude.com/docs/en/workflows): each task starts on the cheapest model its complexity allows and escalates step by step when deterministic and LLM gates reject it.
+A staged workflow for non-trivial tasks. Planning stages are judgment work and run on a strong model with a human gate. Execution stages run the scripts in `workflows/` through `bin/wf-run.sh`, a runner in the engine that starts each agent as an Agent SDK session and runs the deterministic steps as plain commands: each task starts on the cheapest model its complexity allows and escalates step by step when deterministic and LLM gates reject it.
 
 ```
 kickoff ─► specify ─► challenge-spec ─► plan ─► tasks ─► implement ─► verify ─► complete
@@ -53,7 +53,7 @@ When a task is blocked, three independent `opus` agents diagnose it through diff
 
 | Gate | When | What | Who judges |
 |---|---|---|---|
-| **G0** | every attempt | autofix format, run codegen when `part` files are involved, analyze the changed files, run the task's tests (one flaky retry) | `bin/gate_g0.py`; the haiku agent only runs it and relays the JSON |
+| **G0** | every attempt | autofix format, run codegen when `part` files are involved, analyze the changed files, run the task's tests (one flaky retry) | `bin/gate_g0.py`, run as a command; no model sits between the gate and the ladder |
 | **G1** (task) | G0 passed | the task diff against `.claude/rules/`, matching ADRs, the plan and `CLAUDE.md` | the stack's `g1_task_reviewer` agent |
 | **G1** (cycle) | `/verify` | the whole cycle diff, one agent per reviewer in the stack profile; looks for cross-task problems | `g1_reviewers` |
 | **G2** | `/verify` | each acceptance criterion: PASS / PARTIAL / FAIL / UNTESTABLE, using tests plus the running app (dart MCP: `launch_app`, `flutter_driver`, `get_runtime_errors`) | `qa-flutter` |
@@ -154,6 +154,24 @@ Each run writes to `~/.claude/workflow/<project>/runs/<run-id>/`:
 - `trace.jsonl` + `result.json`: the canonical record the workflow returns, persisted by the skill.
 
 `bin/routing-stats.py` aggregates every run, active and archived, into tier0 pass rates per complexity × risk. It suggests overrides once a bucket has at least 5 samples and passes on tier0 less than half the time.
+
+## Evals
+
+Routing stats come from production and only show the model that ran. Evals replay finished cycles under a variant to see what a change does before it ships.
+
+```bash
+python3 ~/.claude/bin/eval-case.py capture --cycle ~/.claude/projects/<p>/history/<cycle>   # once per cycle
+python3 ~/.claude/bin/eval-case.py list
+node engine/eval.mjs --case <name>[,<name>…] [--variant v.json] [--repeat 3] [--out DIR]
+python3 ~/.claude/bin/eval-report.py DIR [--baseline baseline]
+```
+
+- **Case.** `capture` freezes what `smart-implement` saw (base tree, tasks without ladder state, plan, spec, stack) and the tree the cycle accepted. Both trees are pinned as `refs/evals/<name>/{base,final}` so `git gc` keeps them. Cases live in `~/.claude/evals/cases/`; a cycle with no test in its diff has no oracle and is refused.
+- **Run.** `engine/eval.mjs` checks the base out in a throwaway worktree, runs the case's `setup` (`pub get` for Flutter), and runs the same `workflows/smart-implement.js` through `engine/workflow-runner.mjs`: each `agent()` is an Agent SDK query in the worktree, with user settings and `bypassPermissions`.
+- **Grade.** The cycle's accepted tests (and the helpers under test dirs) are copied over the replay's tree and the deterministic G0 runs analyze and those tests on the whole cycle diff. Pass is the grade; tokens, cost, attempts and escalations come from the run.
+- **Variant.** JSON with `name` and any of `tier0_map` (`{"M:high": "sonnet"}`), `tier_shift` (`-1` / `1`), `model_map`, `agents_dir`, `workflow`, `stack`, `max_attempts`, `per_tier`. `eval-report.py` calls a variant better only if it raises the grade, or keeps it and costs less, on the cases both ran.
+
+The grade is strict on names: accepted tests import the original API, so a replay that solves the task with other names fails. Compare variants with each other, not with 100%.
 
 ## Requirements
 

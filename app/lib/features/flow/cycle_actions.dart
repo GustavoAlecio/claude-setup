@@ -12,6 +12,7 @@ import '../../data/session_reducer.dart';
 import '../../data/sessions_repository.dart';
 import '../launcher/command_palette.dart';
 import '../sessions/session_view.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Live pipeline sessions of [project]: pausing or archiving the cycle stops them first.
 List<SessionSummary> _livePipeline(BuildContext context, String project) => [
@@ -108,7 +109,9 @@ class CycleMenu extends StatelessWidget {
             children: [
               Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded, size: 16, color: c.textSecondary),
               const SizedBox(width: 10),
-              Flexible(child: Text(paused ? 'Retomar ciclo' : 'Pausar ciclo', style: const TextStyle(fontSize: 13))),
+              Flexible(
+                child: Text(paused ? 'Retomar ciclo' : 'Pausar ciclo', style: const TextStyle(fontSize: TextSize.body)),
+              ),
             ],
           ),
         ),
@@ -120,7 +123,10 @@ class CycleMenu extends StatelessWidget {
               Icon(Icons.archive_outlined, size: 16, color: c.fail),
               const SizedBox(width: 10),
               Flexible(
-                child: Text('Arquivar como abandonado', style: TextStyle(fontSize: 13, color: c.fail)),
+                child: Text(
+                  'Arquivar como abandonado',
+                  style: TextStyle(fontSize: TextSize.body, color: c.fail),
+                ),
               ),
             ],
           ),

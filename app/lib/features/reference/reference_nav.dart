@@ -11,6 +11,7 @@ import '../../data/docs_repository.dart';
 import '../../data/docs_models.dart';
 import '../../data/models.dart';
 import '../../data/orgs.dart';
+import '../../core/theme/app_theme.dart';
 
 final _lastListings = <String, DocsListing>{};
 
@@ -18,6 +19,8 @@ final _lastListings = <String, DocsListing>{};
 DocsListing? cachedReferenceListing(String project) => _lastListings[project];
 
 void cacheReferenceListing(String project, DocsListing listing) => _lastListings[project] = listing;
+
+void forgetReferenceListing(String project) => _lastListings.remove(project);
 
 @visibleForTesting
 void clearReferenceListingCache() => _lastListings.clear();
@@ -59,7 +62,13 @@ class _ReferenceNavState extends State<ReferenceNav> with RefreshLoop<ReferenceN
 
   @override
   Future<void> sync() async {
-    final listing = await DocsScope.of(context).list(widget.project);
+    final DocsListing listing;
+    try {
+      listing = await DocsScope.of(context).list(widget.project);
+    } catch (_) {
+      forgetReferenceListing(widget.project);
+      rethrow;
+    }
     cacheReferenceListing(widget.project, listing);
     if (!mounted) return;
     setState(() => _listing = listing);
@@ -115,8 +124,10 @@ class _Section extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.fromLTRB(18, 16, 18, 6), child: Muted(label, size: 11));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+    child: Muted(label, size: TextSize.caption),
+  );
 }
 
 class _RefItem extends StatelessWidget {
@@ -151,7 +162,7 @@ class _RefItem extends StatelessWidget {
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: TextSize.body,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     color: selected ? c.textPrimary : c.textSecondary,
                   ),

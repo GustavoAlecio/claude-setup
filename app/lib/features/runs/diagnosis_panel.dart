@@ -15,6 +15,7 @@ import '../../data/models.dart';
 import '../../data/orgs.dart';
 import '../../data/session_models.dart';
 import '../launcher/command_palette.dart';
+import '../../core/theme/app_theme.dart';
 
 const _actions = {
   'fix_spec': ('Corrigir spec', '/challenge-spec'),
@@ -35,7 +36,14 @@ const _noHypotheses = 'O diagnóstico não trouxe hipóteses. Use a paleta para 
 
 /// The decision buttons do what [diagnosisMode] says for [task] in [run].
 class DiagnosisPanel extends StatefulWidget {
-  const DiagnosisPanel({super.key, required this.task, required this.run, required this.project, this.onExpand});
+  const DiagnosisPanel({
+    super.key,
+    required this.task,
+    required this.run,
+    required this.project,
+    this.onExpand,
+    this.initialShowOthers = false,
+  });
 
   final TaskRun task;
   final Run run;
@@ -46,6 +54,9 @@ class DiagnosisPanel extends StatefulWidget {
   /// Set when the panel is shown outside the task detail: only the top hypothesis is rendered.
   final VoidCallback? onExpand;
 
+  /// Whether the task screen starts with the hypotheses below the top one showing; the user can still fold them.
+  final bool initialShowOthers;
+
   @override
   State<DiagnosisPanel> createState() => _DiagnosisPanelState();
 }
@@ -53,13 +64,13 @@ class DiagnosisPanel extends StatefulWidget {
 class _DiagnosisPanelState extends State<DiagnosisPanel> with SessionLauncher<DiagnosisPanel> {
   String? _pathError;
   String? _lastKey;
-  bool _showOthers = false;
+  late bool _showOthers = widget.initialShowOthers;
 
   @override
   String get logName => 'DiagnosisPanel';
 
   void _launch(Project project, String action, String command) {
-    final config = context.read<ConfigCubit>().state.data;
+    final launch = launchDefaults(project.org, context.read<ConfigCubit>().state.data);
     final cwd = project.path;
     if (cwd == null) {
       setState(() => _pathError = missingProjectPathError(project));
@@ -76,8 +87,8 @@ class _DiagnosisPanelState extends State<DiagnosisPanel> with SessionLauncher<Di
         project.name,
         command,
         cwd: cwd,
-        githubAccount: githubFor(project.org, config).account,
-        permissionMode: effectivePermissionMode(null, project.org, config),
+        githubAccount: launch.githubAccount,
+        permissionMode: launch.permissionMode,
       ),
     );
   }
@@ -118,7 +129,7 @@ class _DiagnosisPanelState extends State<DiagnosisPanel> with SessionLauncher<Di
       if (note != null)
         Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: Muted(note, key: const ValueKey('diagnosis-note'), size: 12),
+          child: Muted(note, key: const ValueKey('diagnosis-note'), size: TextSize.label),
         ),
       if (error != null)
         Padding(
@@ -126,7 +137,7 @@ class _DiagnosisPanelState extends State<DiagnosisPanel> with SessionLauncher<Di
           child: Text(
             error,
             key: const ValueKey('diagnosis-error'),
-            style: TextStyle(fontSize: 12, color: c.fail),
+            style: TextStyle(fontSize: TextSize.label, color: c.fail),
           ),
         ),
     ];
@@ -161,11 +172,11 @@ class _DiagnosisPanelState extends State<DiagnosisPanel> with SessionLauncher<Di
               const SizedBox(width: 8),
               Text('${task.id} bloqueada · diagnóstico', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(width: 10),
-              Mono(task.blockedReason ?? '', color: c.fail, size: 11),
+              Mono(task.blockedReason ?? '', color: c.textMuted, size: TextSize.caption),
             ],
           ),
           const SizedBox(height: 6),
-          Muted(blockedReasonText(task.blockedReason), size: 12),
+          Muted(blockedReasonText(task.blockedReason), size: TextSize.label),
           const SizedBox(height: 14),
           if (ranked.isNotEmpty)
             _CompactTop(
@@ -207,23 +218,29 @@ class _DiagnosisPanelState extends State<DiagnosisPanel> with SessionLauncher<Di
         children: [
           Text(
             kNeedsYou,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.warn),
+            style: TextStyle(fontSize: TextSize.label, fontWeight: FontWeight.w600, color: c.warn),
           ),
           if (reason.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(reason, style: TextStyle(fontSize: 13, height: 1.45, color: c.textSecondary)),
+            Text(
+              reason,
+              style: TextStyle(fontSize: TextSize.body, height: 1.45, color: c.textSecondary),
+            ),
           ],
           const SizedBox(height: 14),
           if (ranked.isEmpty)
             widget.task.blockedReason == 'agent_failed'
                 ? _button(mode, 'fix_environment', primary: true, filled: true)
-                : Text(_noHypotheses, style: TextStyle(fontSize: 13, color: c.textSecondary))
+                : Text(
+                    _noHypotheses,
+                    style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+                  )
           else ...[
             Text(
               ranked.first.hypothesis,
               maxLines: 6,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 15, height: 1.45, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.title, height: 1.45, color: c.textPrimary),
             ),
             if (ranked.first.evidence.isNotEmpty) ...[
               const SizedBox(height: 10),
@@ -244,7 +261,7 @@ class _DiagnosisPanelState extends State<DiagnosisPanel> with SessionLauncher<Di
                     onPressed: () => setState(() => _showOthers = !_showOthers),
                     child: Text(
                       _showOthers ? 'ocultar as outras' : 'ver as outras',
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                      style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
                     ),
                   ),
               ],
@@ -263,7 +280,10 @@ class _DiagnosisPanelState extends State<DiagnosisPanel> with SessionLauncher<Di
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(h.hypothesis, style: TextStyle(fontSize: 13, height: 1.45, color: c.textPrimary)),
+                      Text(
+                        h.hypothesis,
+                        style: TextStyle(fontSize: TextSize.body, height: 1.45, color: c.textPrimary),
+                      ),
                       if (h.evidence.isNotEmpty) ...[const SizedBox(height: 8), _Evidence(h.evidence)],
                       const SizedBox(height: 12),
                       exits[i],
@@ -293,8 +313,8 @@ class _Evidence extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Muted('↳ ', size: 11),
-              Expanded(child: Mono(line, size: 11)),
+              const Muted('↳ ', size: TextSize.caption),
+              Expanded(child: Mono(line, size: TextSize.caption)),
             ],
           ),
         ),
@@ -318,16 +338,16 @@ class _CompactTop extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.elevated,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: c.accent.withValues(alpha: 0.6)),
+        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Pill(label: 'ângulo: ${h.lens}', color: c.accent, dot: false),
+              Pill(label: 'ângulo: ${h.lens}', color: c.textSecondary, dot: false),
               const SizedBox(height: 6),
-              Mono('${(h.confidence * 100).round()}% confiança', color: c.textPrimary, size: 11),
+              Mono('${(h.confidence * 100).round()}% confiança', color: c.textPrimary, size: TextSize.caption),
             ],
           ),
           const SizedBox(width: 16),
@@ -336,16 +356,22 @@ class _CompactTop extends StatelessWidget {
               h.hypothesis,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, height: 1.45, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.body, height: 1.45, color: c.textPrimary),
             ),
           ),
           const SizedBox(width: 16),
           SizedBox(width: 200, child: button),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: onExpand,
-            child: Text('ver as ${others + 1} hipóteses', style: TextStyle(fontSize: 12, color: c.textSecondary)),
-          ),
+          if (others > 0) ...[
+            const SizedBox(width: 8),
+            TextButton(
+              key: const ValueKey('runs-diagnosis-expand'),
+              onPressed: onExpand,
+              child: Text(
+                'ver as ${others + 1} hipóteses',
+                style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -373,16 +399,11 @@ class _ActionButton extends StatelessWidget {
     final (label, command) = _actions[action] ?? (action, null);
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(6));
     const padding = EdgeInsets.symmetric(vertical: 12);
-    final child = Text(command == null ? label : '$label  $command', style: const TextStyle(fontSize: 12));
+    final child = Text(command == null ? label : '$label  $command', style: const TextStyle(fontSize: TextSize.label));
     if (filled) {
       return FilledButton(
         key: buttonKey,
-        style: FilledButton.styleFrom(
-          backgroundColor: c.accent,
-          foregroundColor: Colors.white,
-          shape: shape,
-          padding: padding,
-        ),
+        style: FilledButton.styleFrom(shape: shape, padding: padding),
         onPressed: onPressed,
         child: child,
       );

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:claude_flow/data/models.dart';
 import 'package:claude_flow/data/session_models.dart';
 import 'package:claude_flow/data/session_reducer.dart';
 import 'package:claude_flow/data/sse.dart';
@@ -746,6 +747,12 @@ void main() {
       expect(calls.map((c) => c.id), ['t1']);
     });
 
+    test('a QuestionRequest hides the call with its toolUseId whatever the call name', () {
+      final card = QuestionRequest(at(2), requestId: 'q', seq: 1, questions: const [], toolUseId: 't1');
+      final b = feedBlocks([tool(1), card, tool(3)]);
+      expect(b.expand((x) => x.events).whereType<ToolCall>().map((c) => c.id), ['t3']);
+    });
+
     test('two questions in one message hide both calls once both requests are in', () {
       QuestionRequest card(int m, String id) =>
           QuestionRequest(at(m), requestId: 'q$m', seq: m, questions: const [], toolUseId: id);
@@ -891,6 +898,12 @@ void main() {
     expect(answerDisplay('A (Recomendado), B'), 'A, B');
     expect(answerDisplay('A (Recomendado)'), 'A');
     expect(answerDisplay('Sim, claro'), 'Sim, claro');
+  });
+
+  test('tierOfModel ignores case and returns null for unknown models', () {
+    expect(tierOfModel('Claude-Opus'), Tier.opus);
+    expect(tierOfModel('claude-haiku-4'), Tier.haiku);
+    expect(tierOfModel('gpt-5'), isNull);
   });
 
   test('shortModel', () {

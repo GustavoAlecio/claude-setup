@@ -64,7 +64,10 @@ class _SessionArtifactsStripState extends State<SessionArtifactsStrip> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(padding: EdgeInsets.only(top: 6, right: 12), child: Muted('Artefatos da sessão', size: 11)),
+          const Padding(
+            padding: EdgeInsets.only(top: 6, right: 12),
+            child: Muted('Artefatos da sessão', size: TextSize.caption),
+          ),
           Expanded(
             child: Wrap(
               spacing: 6,
@@ -74,7 +77,7 @@ class _SessionArtifactsStripState extends State<SessionArtifactsStrip> {
                   ActionChip(
                     key: ValueKey('session-artifact-${a.name}'),
                     avatar: Icon(Icons.description_outlined, size: 14, color: c.textSecondary),
-                    label: Text(a.name, style: const TextStyle(fontSize: 12)),
+                    label: Text(a.name, style: const TextStyle(fontSize: TextSize.label)),
                     tooltip: 'Abrir ${a.name}',
                     onPressed: () => showSessionArtifact(context, widget.sessionId, a.name),
                   ),
@@ -125,7 +128,10 @@ Future<void> showSessionArtifact(BuildContext context, String sessionId, String 
                     if (snapshot.hasError) {
                       return Padding(
                         padding: const EdgeInsets.all(20),
-                        child: Text('${snapshot.error}', style: TextStyle(fontSize: 13, color: c.fail)),
+                        child: Text(
+                          '${snapshot.error}',
+                          style: TextStyle(fontSize: TextSize.body, color: c.fail),
+                        ),
                       );
                     }
                     final text = snapshot.data;
@@ -139,7 +145,7 @@ Future<void> showSessionArtifact(BuildContext context, String sessionId, String 
                             )
                           : SelectableText(
                               text,
-                              style: TextStyle(fontFamily: monoFamily, fontSize: 12, color: c.textPrimary),
+                              style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: c.textPrimary),
                             ),
                     );
                   },
