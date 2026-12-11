@@ -5,7 +5,7 @@
 - [Claude Code](https://claude.com/claude-code) installed and run at least once (so `~/.claude/` exists).
 - `bash` 3.2+ (default on macOS) or `bash` 4+ on Linux.
 - `git`, `python3`.
-- For the Smart Flow: `node` 18+ and `cd engine && npm ci` once; `/implement`, `/verify` and ToT `/plan` run their workflows through `bin/wf-run.sh`, which needs the engine's Agent SDK. For the Flutter stack, `dart`/`flutter` on PATH (or `fvm`) and the `dart-flutter` MCP server for G2 runtime checks.
+- For `kickoff` features: the [Smart Flow](https://github.com/GustavoAlecio/smart-flow), installed on its own.
 - `node` 18+ also to run `tests/`.
 
 ## Install
@@ -14,13 +14,13 @@
 git clone https://github.com/GustavoAlecio/claude-setup.git
 cd claude-setup
 ./install.sh                  # everything
-./install.sh smart-flow       # only the smart-flow bundle
-./install.sh smart-flow clean-arch agents-flutter   # combine
+./install.sh review-flow      # only the review-flow bundle
+./install.sh review-flow clean-arch agents-flutter   # combine
 ```
 
 ## What it does
 
-1. **Backs up** your existing `~/.claude/{skills,agents,bin,workflows,stacks}/` to `~/.claude/backups/pre-claude-setup-<timestamp>/`.
+1. **Backs up** your existing `~/.claude/{skills,agents,bin}/` to `~/.claude/backups/pre-claude-setup-<timestamp>/`.
 2. **Resolves bundle dependencies** (entries starting with `@` reference other bundles).
 3. **Symlinks** each item from this repo into `~/.claude/`. Existing symlinks are replaced. Existing **real** files or directories with the same name are skipped with a warning, never overwritten — move them away (they are in the backup) and re-run to link them.
 
@@ -90,5 +90,5 @@ Review the file before applying — it includes hook references that depend on `
 ./tests/run.sh
 ```
 
-Runs smoke tests for the deterministic helpers in `bin/` (checkpoint/restore, ADR matching, result persistence, and the G0 gate when `dart` is available) and the workflow ladder tests, which drive `workflows/*.js` with mocked agents.
+Runs smoke tests for the helpers in `bin/` (tracker, PR registry, project naming) and the engine tests. The app fixture check runs the installed Smart Flow scripts (`~/.claude/smart-flow`, or `$SMART_FLOW`).
 

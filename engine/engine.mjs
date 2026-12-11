@@ -2,7 +2,6 @@ import { execFile } from "node:child_process";
 import { existsSync, promises as fs, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { format, promisify } from "node:util";
 import express from "express";
 import { readConfig, resolveCwd } from "./cwd.mjs";
@@ -79,7 +78,8 @@ function providerParam(value) {
 }
 
 const CYCLE_ACTIONS = new Set(["pause", "resume", "archive"]);
-const WF_CYCLE = fileURLToPath(new URL("../bin/wf-cycle.py", import.meta.url));
+// wf-cycle.py ships with the Smart Flow, installed on its own under ~/.claude/smart-flow.
+export const WF_CYCLE = path.join(CLAUDE_HOME, "smart-flow", "bin", "wf-cycle.py");
 const MODELS_TTL_MS = 10 * 60_000;
 const MAX_IMAGES = 6;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

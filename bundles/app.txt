@@ -1,0 +1,3 @@
+# Claude Flow app helpers: hand a terminal session over to the macOS app
+skills/app
+bin/to-app.py

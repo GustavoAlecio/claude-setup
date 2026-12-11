@@ -71,14 +71,14 @@ Anuncie o resultado em uma linha antes de seguir: "Org `<org>` → **<kind>**, c
 
 ## 2. Checar fluxo em andamento
 
-Leia `$WF_DIR/current.json` (se existir). Se `status` não for terminal (`verified`/ausente), ele conta como de **outro** card quando:
-- não tem `tracker`, ou
-- `tracker.kind` é diferente do `<KIND>` (inclusive `manual` × card), ou
-- `tracker.id` é diferente do `<ID>`.
+```bash
+python3 ~/.claude/smart-flow/bin/wf-report.py active --workflow-dir "$WF_DIR" --tracker "$REF"
+```
 
-Nesse caso, **pare** com um `AskUserQuestion` (parada incondicional): "Já há um fluxo ativo em **PROJECT_NAME** (card X, status Y). Continuar (`/status`) ou resetar pra começar o <novo>?" — não clobber sem OK.
+- `NO_ACTIVE_FLOW` ou `SAME_FLOW <status>` (o mesmo card) → siga.
+- `OTHER_FLOW <kind> <id> <status>` → **pare** com um `AskUserQuestion` (parada incondicional): "Já há um fluxo ativo em **PROJECT_NAME** (card X, status Y). Continuar (`/status`) ou resetar pra começar o <novo>?" — não clobber sem OK.
 
-Resetar (só depois do OK do usuário): rode `python3 ~/.claude/bin/wf-report.py reset --workflow-dir "$WF_DIR" || true` antes de qualquer alteração no `current.json`.
+Resetar (só depois do OK do usuário): rode `python3 ~/.claude/smart-flow/bin/wf-report.py reset --workflow-dir "$WF_DIR" || true` antes de qualquer alteração no `current.json`.
 
 No modo manual, a regra de mesma descrição está em "Modo manual" (M3).
 
@@ -192,32 +192,15 @@ Encerre após o `/fix` assumir.
 
 ## 6. Rota FEATURE
 
-### 6a. Semear a spine no current.json
+### 6a. Semear a spine
 
-`tracker` é o `REF` do passo 0 (`{"kind", "id", "url"}`); no Linear sem `url`, passe o `CARD_URL` do passo 3 como terceiro argumento.
-
-```bash
-python3 - "$WF_DIR" "$REF" "${CARD_URL:-}" <<'PY'
-import json, os, sys
-sys.path.insert(0, os.path.expanduser('~/.claude/bin'))
-from current_json import update_current_json
-ref = json.loads(sys.argv[2])
-if sys.argv[3]:
-    ref['url'] = sys.argv[3]
-seed = {'tracker': ref, 'work_item_type': 'feature', 'status': 'triaged'}
-def m(d):
-    for k in ('feature', 'start_date', 'end_date', 'phases', 'manual_description'):
-        d.pop(k, None)
-    d.update(seed); d.setdefault('status', 'triaged'); return d
-update_current_json(sys.argv[1], m, default=seed)
-PY
-```
-
-Relatório: início da etapa, só depois do seed.
+O seed grava o card no ciclo novo e abre a etapa `kickoff` do relatório. `REF` é o do passo 0; no Linear sem `url`, passe o `CARD_URL` do passo 3.
 
 ```bash
-python3 ~/.claude/bin/wf-report.py stage-start kickoff --workflow-dir "$WF_DIR" ${CLAUDE_FLOW_SESSION_ID:+--session "$CLAUDE_FLOW_SESSION_ID"} || true
+python3 ~/.claude/smart-flow/bin/wf-report.py seed --workflow-dir "$WF_DIR" --tracker "$REF" ${CARD_URL:+--card-url "$CARD_URL"} ${CLAUDE_FLOW_SESSION_ID:+--session "$CLAUDE_FLOW_SESSION_ID"}
 ```
+
+Saída 2: o `REF` está inválido. Pare e mostre o erro.
 
 ### 6b. Refinar
 
@@ -228,7 +211,7 @@ python3 ~/.claude/bin/wf-report.py stage-start kickoff --workflow-dir "$WF_DIR" 
 Relatório: fim da etapa. Escreva com **Write** um resumo de 3 a 10 linhas em `$WF_DIR/.stage-summary.md` (nunca interpole texto em shell) e rode:
 
 ```bash
-python3 ~/.claude/bin/wf-report.py stage-end kickoff --workflow-dir "$WF_DIR" --summary-file "$WF_DIR/.stage-summary.md" || true
+python3 ~/.claude/smart-flow/bin/wf-report.py stage-end kickoff --workflow-dir "$WF_DIR" --summary-file "$WF_DIR/.stage-summary.md" || true
 ```
 
 **Invoque `/specify`** usando como descrição de entrada: o card (título + descrição + critérios de aceite) **+ o doc de refino recém-gerado** (`$WF_DIR/details/<slug>.md`). Na rota Linear, inclua também a **RFC** lida no refine — ela é o input principal da spec. Diga ao `/specify` explicitamente para se basear nesse material em vez de pedir a descrição ao usuário.
@@ -267,29 +250,13 @@ Grave a descrição com a ferramenta **Write** em `$WF_DIR/manual-description.md
 
 ### M3. Fluxo em andamento
 
-Aplique o passo 2. Um fluxo não terminal sem `tracker`, ou com um card, conta como outro card. Com `tracker.kind` `manual`, compare a descrição:
+Um fluxo não terminal de card, ou manual com outra descrição, conta como outro fluxo:
 
 ```bash
-python3 - "$WF_DIR" <<'PY'
-import json, os, sys
-wf = sys.argv[1]
-desc = open(os.path.join(wf, 'manual-description.md'), encoding='utf-8').read()
-try:
-    cur = json.load(open(os.path.join(wf, 'current.json'), encoding='utf-8'))
-except FileNotFoundError:
-    cur = {}
-active = cur.get('status') not in (None, 'verified')
-tracker = cur.get('tracker') if isinstance(cur.get('tracker'), dict) else {}
-if not active:
-    print('NO_ACTIVE_FLOW')
-elif tracker.get('kind') == 'manual' and (cur.get('manual_description') or '').strip() == desc.strip():
-    print('SAME_MANUAL_FLOW', cur.get('status'))
-else:
-    print('OTHER_FLOW', tracker.get('kind') or '-', tracker.get('id') or '-', cur.get('status'))
-PY
+python3 ~/.claude/smart-flow/bin/wf-report.py active --workflow-dir "$WF_DIR" --manual-file "$WF_DIR/manual-description.md"
 ```
 
-- `SAME_MANUAL_FLOW` → é o mesmo trabalho: ofereça `/status` e **não** re-semeie nem crie branch.
+- `SAME_FLOW` → é o mesmo trabalho: ofereça `/status` e **não** re-semeie nem crie branch.
 - `OTHER_FLOW` → pare e pergunte como no passo 2.
 - `NO_ACTIVE_FLOW` → siga.
 
@@ -345,35 +312,16 @@ Antes de invocar `/fix` ou `/specify`, imprima: "modo manual: `/pr-open` não vi
 
 **Bug/chore** → sem seed. **Invoque `/fix`** passando a descrição (conteúdo de `$WF_DIR/manual-description.md`) como bug report. Encerre após o `/fix` assumir.
 
-**Feature** → semeie a spine lendo a descrição do arquivo, sem refine:
+**Feature** → semeie a spine a partir do arquivo da descrição, sem refine:
 
 ```bash
-python3 - "$WF_DIR" <<'PY'
-import os, sys
-wf = sys.argv[1]
-sys.path.insert(0, os.path.expanduser('~/.claude/bin'))
-from current_json import update_current_json
-desc = open(os.path.join(wf, 'manual-description.md'), encoding='utf-8').read()
-seed = {'tracker': {'kind': 'manual'}, 'manual_description': desc, 'work_item_type': 'feature', 'status': 'triaged'}
-def m(d):
-    for k in ('feature', 'start_date', 'end_date', 'phases'):
-        d.pop(k, None)
-    d.update(seed)
-    return d
-update_current_json(wf, m, default=seed)
-PY
-```
-
-Relatório: início da etapa, só depois do seed.
-
-```bash
-python3 ~/.claude/bin/wf-report.py stage-start kickoff --workflow-dir "$WF_DIR" ${CLAUDE_FLOW_SESSION_ID:+--session "$CLAUDE_FLOW_SESSION_ID"} || true
+python3 ~/.claude/smart-flow/bin/wf-report.py seed --workflow-dir "$WF_DIR" --manual-file "$WF_DIR/manual-description.md" ${CLAUDE_FLOW_SESSION_ID:+--session "$CLAUDE_FLOW_SESSION_ID"}
 ```
 
 Relatório: fim da etapa. Escreva com **Write** um resumo de 3 a 10 linhas em `$WF_DIR/.stage-summary.md` (nunca interpole texto em shell) e rode:
 
 ```bash
-python3 ~/.claude/bin/wf-report.py stage-end kickoff --workflow-dir "$WF_DIR" --summary-file "$WF_DIR/.stage-summary.md" || true
+python3 ~/.claude/smart-flow/bin/wf-report.py stage-end kickoff --workflow-dir "$WF_DIR" --summary-file "$WF_DIR/.stage-summary.md" || true
 ```
 
 Depois **invoque `/specify`** com a descrição (conteúdo de `$WF_DIR/manual-description.md`) como entrada, dizendo explicitamente para se basear nela em vez de pedir a descrição ao usuário. O Flow Smart segue como na rota FEATURE. No fim do ciclo, `/pr-open` abre o PR sem vínculo de tracker.

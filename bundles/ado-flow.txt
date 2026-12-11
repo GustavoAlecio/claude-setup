@@ -1,4 +1,5 @@
 # Card pipeline (Azure DevOps, Jira, Linear) + PR skills; the tracker comes from orgs[].tracker
+# kickoff hands features to the Smart Flow: install github.com/GustavoAlecio/smart-flow too
 skills/kickoff
 skills/refine
 skills/ado-get
@@ -17,4 +18,3 @@ bin/pr-inspect.sh
 bin/release-base.sh
 bin/get-project.sh
 bin/to-slug.sh
-bin/wf-report.py

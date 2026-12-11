@@ -82,7 +82,7 @@ abstract interface class SessionsRepository {
   /// Opens Finder with the artifact selected in the conversation folder.
   Future<void> revealArtifact(String id, String name);
 
-  /// Pauses, resumes or archives (as abandoned) [project]'s active cycle through the engine's `bin/wf-cycle.py`;
+  /// Pauses, resumes or archives (as abandoned) [project]'s active cycle through the engine, which runs the Smart Flow's `wf-cycle.py`;
   /// [SessionsException] 409 when there is no active cycle.
   Future<void> cycleAction(String project, CycleAction action);
 
