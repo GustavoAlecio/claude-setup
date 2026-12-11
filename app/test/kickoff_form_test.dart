@@ -539,7 +539,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Descreva com suas palavras ou cole o número de um card. $support'), findsOneWidget);
-      expect(find.textContaining('Você é chamado para confirmar o que vai ser entregue'), findsOneWidget);
+      expect(find.textContaining('Você é chamado uma vez, antes do PR'), findsOneWidget);
       expect(find.descendant(of: _cycleSubmit, matching: find.text('⌘↵')), findsOneWidget);
       expect(find.descendant(of: _cycleStart, matching: find.byType(LastCycleLine)), findsOneWidget);
       expect(find.textContaining('Nenhum ciclo ativo'), findsNothing);

@@ -1082,8 +1082,8 @@ void main() {
       );
 
       const rules = [
-        ('Spec e PR', 'param sempre'),
-        ('Plano e tasks', 'param só quando há uma decisão sua'),
+        ('PR', 'para sempre'),
+        ('Spec, plano e tasks', 'passam sozinhos'),
         ('Travou ou bloqueou', 'para sempre'),
       ];
       for (final (i, (what, stops)) in rules.indexed) {
@@ -1096,15 +1096,15 @@ void main() {
       expect(_in('settings-stop', find.textContaining('/auto no terminal')), findsOneWidget);
     });
 
-    testWidgets('a required plan gate splits Plano and Tasks into two rows', (tester) async {
+    testWidgets('a required plan gate gets its own row ahead of the gates that pass on their own', (tester) async {
       await _openSettings(
         tester,
-        MockFlowRepository(data: _data, config: _config(), requiredGates: const {'spec', 'pr', 'plan'}),
+        MockFlowRepository(data: _data, config: _config(), requiredGates: const {'pr', 'plan'}),
       );
 
       expect(_in('settings-stop-1', find.text('Plano')), findsOneWidget);
-      expect(_in('settings-stop-1', find.text('param sempre')), findsOneWidget);
-      expect(_in('settings-stop-2', find.text('Tasks')), findsOneWidget);
+      expect(_in('settings-stop-1', find.text('para sempre')), findsOneWidget);
+      expect(_in('settings-stop-2', find.text('Spec e tasks')), findsOneWidget);
       expect(key('settings-stop-3'), findsOneWidget);
       expect(key('settings-stop-4'), findsNothing);
     });

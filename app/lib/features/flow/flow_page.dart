@@ -565,8 +565,8 @@ class _CycleStartState extends State<_CycleStart> {
             ),
             const SizedBox(height: 16),
             const Muted(
-              'Você é chamado para confirmar o que vai ser entregue, ver como vai ser construído e revisar antes do '
-              'PR. Fora isso, só se algo travar ou surgir uma decisão sua.',
+              'Você é chamado uma vez, antes do PR, para revisar o que mudou. Spec, plano e tasks passam sozinhos; '
+              'fora isso, só se algo travar ou bloquear.',
             ),
             if (project != null) ...[
               const SizedBox(height: 20),

@@ -91,16 +91,16 @@ void main() {
     });
 
     group('required gates', () {
-      test('without gates.json only spec and pr stop', () async {
+      test('without gates.json only pr stops', () async {
         expect(await repo.loadRequiredGates(), kAlwaysRequiredGates);
       });
 
-      test('gates.json adds its required gates to spec and pr', () async {
+      test('gates.json adds its required gates to pr', () async {
         File('$root/gates.json').writeAsStringSync('{"required":["plan"]}');
-        expect(await repo.loadRequiredGates(), {'spec', 'pr', 'plan'});
+        expect(await repo.loadRequiredGates(), {'pr', 'plan'});
       });
 
-      test('invalid JSON or a required that is not a list falls back to spec and pr', () async {
+      test('invalid JSON or a required that is not a list falls back to pr', () async {
         File('$root/gates.json').writeAsStringSync('{not json');
         expect(await repo.loadRequiredGates(), kAlwaysRequiredGates);
         File('$root/gates.json').writeAsStringSync('{"required":"plan"}');
