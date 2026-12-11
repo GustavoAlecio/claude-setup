@@ -19,6 +19,10 @@ String claudeHome() => resolveClaudeHome(
   home: Platform.environment['HOME'],
 );
 
+/// The `gates.json` the pipeline obeys: `wf-report.py` reads `$HOME/.claude/workflow/gates.json` and ignores
+/// `CLAUDE_HOME` and `WORKFLOW_ROOT`, so this does too.
+String pipelineGatesPath({String? home}) => '${home ?? Platform.environment['HOME'] ?? ''}/.claude/workflow/gates.json';
+
 String workflowRootFromEnvironment() =>
     _workflowRootDefine.isNotEmpty ? _workflowRootDefine : '${claudeHome()}/workflow';
 

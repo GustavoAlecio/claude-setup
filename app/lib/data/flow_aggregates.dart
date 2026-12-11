@@ -945,8 +945,8 @@ String? builtSameLine(GateMap map) {
   return parts.isEmpty ? null : parts.join(', ');
 }
 
-/// Gates that always stop the cycle, whatever `gates.json` says.
-const kAlwaysRequiredGates = {'spec', 'pr'};
+/// Gates that always stop the cycle, whatever `gates.json` says (ADR 0001 of the Smart Flow: only the PR asks).
+const kAlwaysRequiredGates = {'pr'};
 
 /// Same rule as `required_gates` in `wf-report.py`: only an object whose `required` is a list of strings widens the
 /// set; anything else leaves [kAlwaysRequiredGates].
@@ -963,21 +963,27 @@ Set<String> parseRequiredGates(String? source) {
   return {...kAlwaysRequiredGates, ...required.cast<String>()};
 }
 
-/// When the pipeline stops for the user, given the required gates; names outside spec, pr, plan and tasks are ignored.
+/// When the pipeline stops for the user, given the required gates: spec, plan and tasks pass on their own unless
+/// listed, grouped by whether they stop; names outside spec, plan and tasks are ignored.
 List<({String what, String when})> stopRules(Set<String> required) {
-  const always = 'param sempre';
-  final plan = required.contains('plan');
-  final tasks = required.contains('tasks');
-  const onlyOnDecision = 'param só quando há uma decisão sua';
-  String when(bool on) => on ? always : onlyOnDecision;
+  const names = {'spec': 'Spec', 'plan': 'Plano', 'tasks': 'Tasks'};
+  String join(List<String> labels) {
+    final words = [labels.first, for (final l in labels.skip(1)) l.toLowerCase()];
+    return words.length == 1 ? words.single : '${words.sublist(0, words.length - 1).join(', ')} e ${words.last}';
+  }
+
+  final stop = [
+    for (final e in names.entries)
+      if (required.contains(e.key)) e.value,
+  ];
+  final pass = [
+    for (final e in names.entries)
+      if (!required.contains(e.key)) e.value,
+  ];
   return [
-    (what: 'Spec e PR', when: always),
-    if (plan == tasks)
-      (what: 'Plano e tasks', when: plan ? always : onlyOnDecision)
-    else ...[
-      (what: 'Plano', when: when(plan)),
-      (what: 'Tasks', when: when(tasks)),
-    ],
-    (what: 'Travou ou bloqueou', when: 'para sempre'),
+    (what: 'PR', when: 'para sempre'),
+    if (stop.isNotEmpty) (what: join(stop), when: stop.length == 1 ? 'para sempre' : 'param sempre'),
+    if (pass.isNotEmpty) (what: join(pass), when: pass.length == 1 ? 'passa sozinho' : 'passam sozinhos'),
+    (what: 'Travou, bloqueou ou pede confirmação', when: 'para sempre'),
   ];
 }

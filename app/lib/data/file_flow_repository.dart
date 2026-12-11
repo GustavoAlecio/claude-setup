@@ -23,16 +23,23 @@ typedef ScanRoots = Future<Map<String, List<ScanCandidate>>> Function(Iterable<S
 typedef _ConfigRead = ({DashboardConfig config, String? source});
 
 class FileFlowRepository implements FlowRepository {
-  FileFlowRepository(this._requestedRoot, {String? stacksDir, String? checkpointScript, ScanRoots? scanRoots})
-    : _stacksDir = stacksDir ?? '${claudeHome()}/smart-flow/stacks',
-      _checkpointScript = checkpointScript ?? '${claudeHome()}/smart-flow/bin/wf-checkpoint.sh',
-      _scanRoots = scanRoots ?? scan.scanRoots,
-      _configRepository = FileDashboardConfigRepository('$_requestedRoot/.dashboard.json');
+  FileFlowRepository(
+    this._requestedRoot, {
+    String? stacksDir,
+    String? checkpointScript,
+    String? gatesPath,
+    ScanRoots? scanRoots,
+  }) : _stacksDir = stacksDir ?? '${claudeHome()}/smart-flow/stacks',
+       _checkpointScript = checkpointScript ?? '${claudeHome()}/smart-flow/bin/wf-checkpoint.sh',
+       _gatesPath = gatesPath ?? pipelineGatesPath(),
+       _scanRoots = scanRoots ?? scan.scanRoots,
+       _configRepository = FileDashboardConfigRepository('$_requestedRoot/.dashboard.json');
 
   static const _debounce = Duration(milliseconds: 300);
 
   final String _requestedRoot;
   final String _stacksDir;
+  final String _gatesPath;
   final String _checkpointScript;
   final ScanRoots _scanRoots;
   final FileDashboardConfigRepository _configRepository;
@@ -82,7 +89,7 @@ class FileFlowRepository implements FlowRepository {
 
   @override
   Future<Set<String>> loadRequiredGates() async {
-    final read = await readCapped('$_requestedRoot/gates.json', 64 * 1024);
+    final read = await readCapped(_gatesPath, 64 * 1024);
     if (read.problem != null) log('gates.json: ${read.problem}; using defaults', name: 'FileFlowRepository');
     return parseRequiredGates(read.text);
   }

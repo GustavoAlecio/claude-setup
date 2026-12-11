@@ -178,10 +178,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                     key: const ValueKey('settings-stop'),
                                     child: FutureBuilder<Set<String>>(
                                       future: _gates,
-                                      initialData: kAlwaysRequiredGates,
                                       builder: (_, gates) => _StopSection(
                                         anchor: _anchors[_Section.stop]!,
-                                        rules: stopRules(gates.requireData),
+                                        rules: gates.hasData ? stopRules(gates.requireData) : const [],
                                       ),
                                     ),
                                   ),
@@ -302,7 +301,8 @@ class _StopSection extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.only(bottom: 10),
           child: Muted(
-            'Vale para todos os projetos. O piloto automático (/auto no terminal) não muda estas paradas.',
+            'Vale para todos os projetos. O piloto automático (/auto no terminal) não muda estas paradas, e uma etapa '
+            'sem o resumo do gate pergunta mesmo assim.',
             size: TextSize.label,
           ),
         ),

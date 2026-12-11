@@ -659,9 +659,9 @@ void main() {
   });
 
   group('parseRequiredGates', () {
-    const base = {'spec', 'pr'};
+    const base = {'pr'};
 
-    test('null, invalid and non-object fall back to spec and pr', () {
+    test('null, invalid and non-object fall back to pr', () {
       expect(parseRequiredGates(null), base);
       expect(parseRequiredGates('{oops'), base);
       expect(parseRequiredGates('["plan"]'), base);
@@ -671,41 +671,50 @@ void main() {
       expect(parseRequiredGates('{"required": "plan"}'), base);
       expect(parseRequiredGates('{"required": ["plan", 1]}'), base);
       expect(parseRequiredGates('{}'), base);
+      expect(parseRequiredGates('{"required": []}'), base);
     });
 
-    test('a valid list is united with spec and pr', () {
-      expect(parseRequiredGates('{"required": ["plan"]}'), {'spec', 'pr', 'plan'});
+    test('a valid list is united with pr', () {
+      expect(parseRequiredGates('{"required": ["plan"]}'), {'pr', 'plan'});
     });
   });
 
   group('stopRules', () {
-    const sempre = 'param sempre';
-    const decisao = 'param só quando há uma decisão sua';
+    const pr = (what: 'PR', when: 'para sempre');
+    const stuck = (what: 'Travou, bloqueou ou pede confirmação', when: 'para sempre');
 
-    test('spec and pr only: three lines', () {
-      expect(stopRules({'spec', 'pr'}), [
-        (what: 'Spec e PR', when: sempre),
-        (what: 'Plano e tasks', when: decisao),
-        (what: 'Travou ou bloqueou', when: 'para sempre'),
+    test('only pr: spec, plan and tasks pass on their own in one line', () {
+      expect(stopRules({'pr'}), [pr, (what: 'Spec, plano e tasks', when: 'passam sozinhos'), stuck]);
+    });
+
+    test('all gates listed: one line that always stops', () {
+      expect(stopRules({'pr', 'spec', 'plan', 'tasks'}), [
+        pr,
+        (what: 'Spec, plano e tasks', when: 'param sempre'),
+        stuck,
       ]);
     });
 
-    test('all four gates fold plan and tasks into one always line', () {
-      expect(stopRules({'spec', 'pr', 'plan', 'tasks'})[1], (what: 'Plano e tasks', when: sempre));
+    test('one listed gate splits it from the others', () {
+      expect(stopRules({'pr', 'plan'}), [
+        pr,
+        (what: 'Plano', when: 'para sempre'),
+        (what: 'Spec e tasks', when: 'passam sozinhos'),
+        stuck,
+      ]);
     });
 
-    test('only plan splits the lines', () {
-      final rules = stopRules({'spec', 'pr', 'plan'});
-      expect(rules, hasLength(4));
-      expect(rules[1], (what: 'Plano', when: sempre));
-      expect(rules[2], (what: 'Tasks', when: decisao));
+    test('two listed gates stop together and the one left passes alone', () {
+      expect(stopRules({'pr', 'spec', 'plan'}), [
+        pr,
+        (what: 'Spec e plano', when: 'param sempre'),
+        (what: 'Tasks', when: 'passa sozinho'),
+        stuck,
+      ]);
     });
 
     test('unknown names are ignored', () {
-      final rules = stopRules({'spec', 'pr', 'tasks', 'foo'});
-      expect(rules, hasLength(4));
-      expect(rules[1], (what: 'Plano', when: decisao));
-      expect(rules[2], (what: 'Tasks', when: sempre));
+      expect(stopRules({'pr', 'foo'}), stopRules({'pr'}));
     });
   });
 

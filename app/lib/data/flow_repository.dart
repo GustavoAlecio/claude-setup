@@ -26,8 +26,8 @@ abstract interface class FlowRepository {
   /// Folders offered when creating the first org.
   Future<List<String>> suggestedRoots();
 
-  /// Gates that always stop the flow: `kAlwaysRequiredGates` plus `required` from the workflow root's
-  /// `gates.json`. Never throws.
+  /// Gates that always stop the flow: `kAlwaysRequiredGates` plus `required` from
+  /// `~/.claude/workflow/gates.json`, the file `wf-report.py` reads. Never throws.
   Future<Set<String>> loadRequiredGates();
 }
 
