@@ -11,6 +11,10 @@ void main() {
     });
   });
 
+  test('pipelineGatesPath is the file wf-report.py reads, whatever the defines', () {
+    expect(pipelineGatesPath(home: '/h'), '/h/.claude/workflow/gates.json');
+  });
+
   group('effectiveEngineDir', () {
     const config = DashboardConfig(engineDir: '~/eng/');
 

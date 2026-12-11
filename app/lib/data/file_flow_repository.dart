@@ -31,7 +31,7 @@ class FileFlowRepository implements FlowRepository {
     ScanRoots? scanRoots,
   }) : _stacksDir = stacksDir ?? '${claudeHome()}/smart-flow/stacks',
        _checkpointScript = checkpointScript ?? '${claudeHome()}/smart-flow/bin/wf-checkpoint.sh',
-       _gatesPath = gatesPath ?? '${claudeHome()}/workflow/gates.json',
+       _gatesPath = gatesPath ?? pipelineGatesPath(),
        _scanRoots = scanRoots ?? scan.scanRoots,
        _configRepository = FileDashboardConfigRepository('$_requestedRoot/.dashboard.json');
 
@@ -39,7 +39,6 @@ class FileFlowRepository implements FlowRepository {
 
   final String _requestedRoot;
   final String _stacksDir;
-  // Where `wf-report.py` reads it, whatever the workflow root, so Settings shows the stops the pipeline applies.
   final String _gatesPath;
   final String _checkpointScript;
   final ScanRoots _scanRoots;
