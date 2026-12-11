@@ -111,7 +111,7 @@ void main() {
     test('path from .dashboard.json, stack by detect in path/app, branch from git', () async {
       final repoDir = Directory('${tmp.path}/legacy-repo')..createSync();
       Directory('${repoDir.path}/app').createSync();
-      File('${repoDir.path}/app/pubspec.yaml').writeAsStringSync('name: x\n');
+      File('${repoDir.path}/app/pubspec.yaml').writeAsStringSync('name: x\ndependencies:\n  flutter:\n    sdk: flutter\n');
       final git = await Process.run('git', ['init', '-q', '-b', 'feat/legacy-branch', repoDir.path]);
       expect(git.exitCode, 0, reason: '${git.stderr}');
       File('$root/.dashboard.json').writeAsStringSync(
@@ -125,6 +125,26 @@ void main() {
       expect(legacy.path, repoDir.path);
       expect(legacy.stack, 'flutter');
       expect(legacy.cycle!.branch, 'feat/legacy-branch');
+    });
+
+    test('flutter wins over dart-package for a Flutter pubspec; a pure Dart one stays dart-package', () async {
+      final stacks = Directory('${tmp.path}/stacks-both')..createSync();
+      File('$_stacksDir/flutter.json').copySync('${stacks.path}/flutter.json');
+      File('${stacks.path}/dart-package.json').writeAsStringSync('{"name": "dart-package", "detect": ["pubspec.yaml"]}');
+      final app = Directory('${tmp.path}/flutter-app')..createSync();
+      File('${app.path}/pubspec.yaml').writeAsStringSync('name: a\ndependencies:\n  flutter:\n    sdk: flutter\n');
+      final pkg = Directory('${tmp.path}/dart-pkg')..createSync();
+      File('${pkg.path}/pubspec.yaml').writeAsStringSync('name: p\nenvironment:\n  sdk: ^3.4.0\n');
+      for (final (name, dir) in [('fapp', app), ('dpkg', pkg)]) {
+        Directory('$root/$name').createSync();
+        File('$root/$name/current.json').writeAsStringSync(jsonEncode({'feature': name, 'project_path': dir.path}));
+      }
+      await repo.dispose();
+      repo = FileFlowRepository(root, stacksDir: stacks.path, checkpointScript: _script);
+
+      final projects = await firstWhere((l) => l.any((p) => p.name == 'dpkg') && l.any((p) => p.name == 'fapp'));
+      expect(_project(projects, 'fapp').stack, 'flutter');
+      expect(_project(projects, 'dpkg').stack, 'dart-package');
     });
 
     test('missing root emits an empty list and reload() picks it up later', () async {

@@ -461,27 +461,44 @@ class FileFlowRepository implements FlowRepository {
     return parseEventsRun(id, lines, tasks: metas);
   }
 
+  // A profile with `detect_regex` (flutter) is more specific than one sharing its marker (dart-package), so it goes first.
   Future<String?> _detectStack(String path) async {
     final dir = Directory(_stacksDir);
     if (!await dir.exists()) return null;
-    final profiles = await dir.list().where((e) => e is File && e.path.endsWith('.json')).toList()
+    final files = await dir.list().where((e) => e is File && e.path.endsWith('.json')).toList()
       ..sort((a, b) => a.path.compareTo(b.path));
-    for (final f in profiles.cast<File>()) {
+    final profiles = <({String name, List<String> detect, RegExp? regex})>[];
+    for (final f in files.cast<File>()) {
       try {
         final profile = jsonDecode(await f.readAsString());
         if (profile is! Map) continue;
         final detect = profile['detect'];
         if (detect is! List) continue;
-        for (final marker in detect.whereType<String>()) {
-          for (final base in [path, '$path/app']) {
-            if (await FileSystemEntity.type('$base/$marker') != FileSystemEntityType.notFound) {
-              final name = profile['name'];
-              return name is String ? name : f.uri.pathSegments.last.replaceAll('.json', '');
-            }
-          }
-        }
+        final name = profile['name'];
+        final regex = profile['detect_regex'];
+        profiles.add((
+          name: name is String ? name : f.uri.pathSegments.last.replaceAll('.json', ''),
+          detect: detect.whereType<String>().toList(),
+          regex: regex is String ? RegExp(regex, multiLine: true) : null,
+        ));
       } on FormatException catch (e, st) {
         log('invalid stack profile ${f.path}', name: 'FileFlowRepository', error: e, stackTrace: st);
+      }
+    }
+    for (final p in [...profiles.where((p) => p.regex != null), ...profiles.where((p) => p.regex == null)]) {
+      for (final marker in p.detect) {
+        for (final base in [path, '$path/app']) {
+          final file = File('$base/$marker');
+          if (await FileSystemEntity.type(file.path) == FileSystemEntityType.notFound) continue;
+          if (p.regex == null) return p.name;
+          try {
+            if (p.regex!.hasMatch(await file.readAsString())) return p.name;
+          } on FileSystemException {
+            continue;
+          } on FormatException {
+            continue;
+          }
+        }
       }
     }
     return null;
