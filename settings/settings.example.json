@@ -1,8 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bash ~/.claude/bin/capture-metrics.sh:*)",
-      "Bash(bash ~/.claude/bin/archive-cycle.sh:*)",
+      "Bash(bash ~/.claude/smart-flow/bin/capture-metrics.sh:*)",
+      "Bash(bash ~/.claude/smart-flow/bin/archive-cycle.sh:*)",
       "Bash(bash ~/.claude/bin/pr-review.sh:*)",
       "Bash(gh pr list:*)",
       "Bash(gh pr view:*)",
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ~/.claude/bin/track-tokens.py"
+            "command": "python3 ~/.claude/smart-flow/bin/track-tokens.py"
           }
         ]
       }

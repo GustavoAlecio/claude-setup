@@ -14,7 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 const _fixtures = 'test/fixtures/workflow';
 final _stacksDir = Directory('test/fixtures/stacks').absolute.path;
 const _within = Duration(seconds: 1);
-final _script = File('../bin/wf-checkpoint.sh').absolute.path;
+// The Smart Flow's own script, installed apart from this repo.
+final _script = File('${(Platform.environment['SMART_FLOW'] ?? '${Platform.environment['HOME']}/.claude/smart-flow')}/bin/wf-checkpoint.sh').absolute.path;
 
 void _copyTree(Directory from, Directory to) {
   to.createSync(recursive: true);

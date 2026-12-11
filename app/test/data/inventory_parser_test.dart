@@ -4,7 +4,8 @@ import 'package:claude_flow/data/inventory_models.dart';
 import 'package:claude_flow/data/inventory_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-String workflow(String name) => File('../workflows/$name.js').readAsStringSync();
+// The Smart Flow's workflows, installed apart from this repo.
+String workflow(String name) => File('${(Platform.environment['SMART_FLOW'] ?? '${Platform.environment['HOME']}/.claude/smart-flow')}/workflows/$name.js').readAsStringSync();
 
 void main() {
   group('parseFrontmatter', () {

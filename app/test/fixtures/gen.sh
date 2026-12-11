@@ -5,9 +5,10 @@
 # A project's `repo` {base, tree} (path -> text maps) becomes two trees of a throwaway git repo: base goes to
 # exec.base_checkpoint, tree and the repo to `brief pr`, and the script fails if that gate pr has no map.
 # `--check` regenerates into a tmp dir and fails on any diff against the committed output.
+# The scripts are the installed Smart Flow (~/.claude/smart-flow, or $SMART_FLOW).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-REPO="$(cd "$HERE/../../.." && pwd)"
+FLOW="$(cd "${SMART_FLOW:-$HOME/.claude/smart-flow}" && pwd -P)"
 MODE="${1:-}"
 case "$MODE" in
   ''|--check) ;;
@@ -25,14 +26,13 @@ fi
 SHIM="$(mktemp -d)"
 trap 'rm -rf "$SHIM" ${CLEAN_OUT:+"$CLEAN_OUT"}' EXIT
 mkdir -p "$SHIM/.claude"
-ln -s "$REPO/bin" "$SHIM/.claude/bin"
-ln -s "$REPO/stacks" "$SHIM/.claude/stacks"
+ln -s "$FLOW" "$SHIM/.claude/smart-flow"
 
 rm -rf "$OUT/workflow" "$OUT/projects" "$OUT/stacks" "$OUT/show"
 mkdir -p "$OUT/workflow" "$OUT/projects" "$OUT/stacks" "$OUT/show"
-cp "$REPO/stacks/flutter.json" "$OUT/stacks/flutter.json"
+cp "$FLOW/stacks/flutter.json" "$OUT/stacks/flutter.json"
 
-HOME="$SHIM" python3 - "$HERE/src" "$OUT/workflow" "$REPO/bin/wf-event.py" "$OUT/projects" "$REPO/bin/wf-report.py" "$OUT/show" "$REPO/bin/wf-checkpoint.sh" <<'PY'
+HOME="$SHIM" python3 - "$HERE/src" "$OUT/workflow" "$FLOW/bin/wf-event.py" "$OUT/projects" "$FLOW/bin/wf-report.py" "$OUT/show" "$FLOW/bin/wf-checkpoint.sh" <<'PY'
 import json, os, subprocess, sys, tempfile
 from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone

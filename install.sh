@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# claude-setup installer — symlinks skills, agents, bin scripts, workflows and stack profiles into ~/.claude/
+# claude-setup installer — symlinks skills, agents and bin scripts into ~/.claude/
 # Usage:
 #   ./install.sh                    # installs the "all" bundle (everything)
-#   ./install.sh smart-flow         # installs only the smart-flow bundle
-#   ./install.sh smart-flow review-flow agents-flutter   # combine bundles
+#   ./install.sh review-flow        # installs only the review-flow bundle
+#   ./install.sh review-flow agents-flutter   # combine bundles
 #   ./install.sh --list             # list available bundles
 #   ./install.sh --dry-run all      # show what would be installed
 #   ./install.sh --uninstall        # remove all symlinks pointing into this repo
+#   ./install.sh --take-over all    # also replace links that point into another checkout
 
 set -euo pipefail
 
@@ -15,7 +16,8 @@ CLAUDE_DIR="$HOME/.claude"
 BUNDLES_DIR="$REPO_DIR/bundles"
 DRY_RUN=0
 UNINSTALL=0
-LINK_DIRS="skills agents bin workflows stacks"
+TAKE_OVER=0
+LINK_DIRS="skills agents bin"
 
 # ---- arg parsing ---------------------------------------------------------
 
@@ -41,8 +43,11 @@ for arg in "$@"; do
     --uninstall)
       UNINSTALL=1
       ;;
+    --take-over)
+      TAKE_OVER=1
+      ;;
     -h|--help)
-      sed -n '2,12p' "$0" | sed 's/^# \?//'
+      sed -n '2,13p' "$0" | sed 's/^# \?//'
       exit 0
       ;;
     *)
@@ -131,6 +136,14 @@ link_one() {
     return
   fi
 
+  # Another checkout (e.g. smart-flow) may own this name: replacing its link silently would break it.
+  if [ -L "$dest" ] && [ "$TAKE_OVER" -eq 0 ]; then
+    case "$(readlink "$dest")" in
+      "$REPO_DIR"/*) ;;
+      *) echo "  skipped $dest (links to $(readlink "$dest"); rerun with --take-over to replace)" >&2; return ;;
+    esac
+  fi
+
   if [ "$DRY_RUN" -eq 1 ]; then
     echo "  [dry-run] $dest -> $src"
     return
@@ -157,14 +170,14 @@ for entry in "${RESOLVED_ENTRIES[@]}"; do
       name=$(basename "$entry")
       link_one "$src_path" "$CLAUDE_DIR/agents/$name"
       ;;
-    bin/|workflows/|stacks/)
+    bin/)
       dir="${entry%/}"
       for f in "$src_path"*; do
         [ -f "$f" ] || continue
         link_one "$f" "$CLAUDE_DIR/$dir/$(basename "$f")"
       done
       ;;
-    bin/*|workflows/*|stacks/*)
+    bin/*)
       link_one "$src_path" "$CLAUDE_DIR/${entry%%/*}/$(basename "$entry")"
       ;;
     *)
@@ -172,6 +185,10 @@ for entry in "${RESOLVED_ENTRIES[@]}"; do
       ;;
   esac
 done
+
+case " ${RESOLVED_ENTRIES[*]} " in
+  *" skills/kickoff "*) [ -e "$CLAUDE_DIR/smart-flow" ] || echo "Note: kickoff hands features to the Smart Flow, which is not installed (github.com/GustavoAlecio/smart-flow)." >&2 ;;
+esac
 
 if [ "$DRY_RUN" -eq 1 ]; then
   echo

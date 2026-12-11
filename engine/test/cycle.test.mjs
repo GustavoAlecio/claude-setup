@@ -5,7 +5,8 @@ import path from "node:path";
 import { test } from "node:test";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { createEngine } from "../engine.mjs";
+import { WF_CYCLE, createEngine } from "../engine.mjs";
+import { CLAUDE_HOME } from "../data.mjs";
 
 const run = promisify(execFile);
 
@@ -49,13 +50,6 @@ test("ciclo: sem ciclo ativo vira 409 com a mensagem do script", async () => {
   });
 });
 
-test("ciclo: o padrao roda o bin/wf-cycle.py do repo", async () => {
-  const home = mkdtempSync(path.join(os.tmpdir(), "cycle-home-"));
-  const wf = path.join(home, ".claude", "workflow", "demo");
-  mkdirSync(wf, { recursive: true });
-  writeFileSync(path.join(wf, "current.json"), JSON.stringify({ feature: "F" }));
-  const script = new URL("../../bin/wf-cycle.py", import.meta.url).pathname;
-  await run("python3", [script, "pause", "demo"], { env: { ...process.env, CLAUDE_HOME: path.join(home, ".claude") } });
-  assert.equal(JSON.parse(readFileSync(path.join(wf, "current.json"), "utf8")).paused, true);
-  assert.ok(existsSync(script));
+test("ciclo: o padrao chama o wf-cycle.py do Smart Flow instalado", () => {
+  assert.equal(WF_CYCLE, path.join(CLAUDE_HOME, "smart-flow", "bin", "wf-cycle.py"));
 });
