@@ -24,7 +24,7 @@ typedef _ConfigRead = ({DashboardConfig config, String? source});
 
 class FileFlowRepository implements FlowRepository {
   FileFlowRepository(this._requestedRoot, {String? stacksDir, String? checkpointScript, ScanRoots? scanRoots})
-    : _stacksDir = stacksDir ?? '${claudeHome()}/stacks',
+    : _stacksDir = stacksDir ?? '${claudeHome()}/smart-flow/stacks',
       _checkpointScript = checkpointScript ?? '${claudeHome()}/smart-flow/bin/wf-checkpoint.sh',
       _scanRoots = scanRoots ?? scan.scanRoots,
       _configRepository = FileDashboardConfigRepository('$_requestedRoot/.dashboard.json');
