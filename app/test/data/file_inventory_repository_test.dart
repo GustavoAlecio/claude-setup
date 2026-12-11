@@ -53,8 +53,8 @@ void main() {
             "const LADDER = ['a', 'b']\nconst TIER0 = { S: 'a' }\nconst BLOCKING = ['major']\n",
       );
       _write('$home/workflows/bad.js', 'export const meta = { description: `t` }');
-      _write('$home/stacks/flutter.json', '{"name":"flutter","g1_reviewers":["r"],"g2_agent":"qa","adr_dir":"adrs"}');
-      _write('$home/stacks/broken.json', '{');
+      _write('$home/smart-flow/stacks/flutter.json', '{"name":"flutter","g1_reviewers":["r"],"g2_agent":"qa","adr_dir":"adrs"}');
+      _write('$home/smart-flow/stacks/broken.json', '{');
 
       final inv = await repo.loadInventory();
 
@@ -114,7 +114,7 @@ void main() {
     });
 
     test('uses rules_dir and adr_dir from the detected stack', () async {
-      _write('$home/stacks/flutter.json', '{"name":"flutter","rules_dir":"r","adr_dir":"a"}');
+      _write('$home/smart-flow/stacks/flutter.json', '{"name":"flutter","rules_dir":"r","adr_dir":"a"}');
       _write('$projectDir/a/0001-x.md', '---\nid: "0001"\ntitle: X\nstatus: accepted\n---\n');
       _write('$projectDir/r/one.md', '# One\n\nPrimeira.\n');
       _write('$projectDir/docs/adr/0009-ignored.md', '---\nid: "0009"\ntitle: Z\nstatus: x\n---\n');
@@ -217,7 +217,7 @@ void main() {
         '[submodule "docs"]\n\tpath = docs\n\turl = git@github.com:acme/org-docs.git\n',
       );
       _write('$projectDir/docs/adr/0001-a.md', '---\nid: "0001"\ntitle: A\nstatus: accepted\n---\nA');
-      _write('$home/stacks/s.json', '{"name":"s","adr_dir":"docs/adr"}');
+      _write('$home/smart-flow/stacks/s.json', '{"name":"s","adr_dir":"docs/adr"}');
       final p = Project(name: 'proj', path: projectDir, stack: 's');
 
       final inv = await repo.loadProject(p);

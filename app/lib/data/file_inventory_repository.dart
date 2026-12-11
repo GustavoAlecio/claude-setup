@@ -128,7 +128,7 @@ class FileInventoryRepository implements InventoryRepository {
 
   Future<List<StackInfo>> _stacks() async {
     final out = <StackInfo>[];
-    for (final file in await _files('$claudeHome/stacks', '.json')) {
+    for (final file in await _files('$claudeHome/smart-flow/stacks', '.json')) {
       final read = await _read(file);
       if (read.text == null) continue;
       final stack = parseStack(read.text!, fallbackName: _basename(file).replaceFirst(RegExp(r'\.json$'), ''));
