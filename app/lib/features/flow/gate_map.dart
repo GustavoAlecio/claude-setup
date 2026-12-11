@@ -323,7 +323,7 @@ class GateMapEdgeList extends StatelessWidget {
       key: const ValueKey('gate-map-edges'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Muted('Ligações', size: 11),
+        const Muted('Ligações', size: TextSize.caption),
         const SizedBox(height: 6),
         for (final (i, text) in rows)
           Padding(
@@ -331,7 +331,7 @@ class GateMapEdgeList extends StatelessWidget {
             child: Text(
               text,
               key: ValueKey('gate-map-edge-$i-label'),
-              style: TextStyle(fontSize: 12.5, height: 1.4, color: c.textSecondary),
+              style: TextStyle(fontSize: TextSize.body, height: 1.4, color: c.textSecondary),
             ),
           ),
       ],
@@ -361,7 +361,7 @@ class _Files extends StatelessWidget {
         children: [
           Text(
             node.label,
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.textPrimary),
+            style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textPrimary),
           ),
           const SizedBox(height: 6),
           for (final path in node.files.take(kGateMapFiles))
@@ -371,10 +371,13 @@ class _Files extends StatelessWidget {
                 path,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontFamily: monoFamily, fontSize: 12, color: c.textSecondary),
+                style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: c.textSecondary),
               ),
             ),
-          if (rest > 0) ...[const SizedBox(height: 4), Muted('mais ${countLabel(rest, 'arquivo')}', size: 11.5)],
+          if (rest > 0) ...[
+            const SizedBox(height: 4),
+            Muted('mais ${countLabel(rest, 'arquivo')}', size: TextSize.label),
+          ],
         ],
       ),
     );

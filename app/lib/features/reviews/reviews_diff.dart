@@ -54,7 +54,10 @@ class ReviewsDiff extends StatelessWidget {
       itemCount: rows.length + offset,
       itemBuilder: (context, i) {
         if (i < offset) {
-          return Padding(padding: const EdgeInsets.only(bottom: 10), child: Muted(warning!, size: 12.5));
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Muted(warning!, size: TextSize.body),
+          );
         }
         return switch (rows[i - offset]) {
           FileHeaderRow(:final file, :final collapsed, :final commentCount) => _FileHeader(
@@ -105,17 +108,17 @@ class _FileHeader extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(
               children: [
-                Icon(collapsed ? Icons.chevron_right : Icons.expand_more, size: 16, color: c.textMuted),
+                DisclosureChevron(open: !collapsed, size: 16),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     file.path,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontFamily: monoFamily, fontSize: 12, color: c.textPrimary),
+                    style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: c.textPrimary),
                   ),
                 ),
-                if (note != null) ...[const SizedBox(width: 10), Muted(note, size: 11.5)],
+                if (note != null) ...[const SizedBox(width: 10), Muted(note, size: TextSize.label)],
                 if (commentCount > 0) ...[
                   const SizedBox(width: 10),
                   Pill(label: '$commentCount comentários', color: c.accent, dot: false),
@@ -140,8 +143,10 @@ class _SectionLabel extends StatelessWidget {
   final double top;
 
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: EdgeInsets.fromLTRB(4, top, 4, 4), child: Muted(text, size: 11));
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(4, top, 4, 4),
+    child: Muted(text, size: TextSize.caption),
+  );
 }
 
 class _Hunk extends StatelessWidget {
@@ -159,7 +164,7 @@ class _Hunk extends StatelessWidget {
         header,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontFamily: monoFamily, fontSize: 11.5, color: c.textMuted),
+        style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: c.textMuted),
       ),
     );
   }
@@ -179,7 +184,7 @@ class DiffLineView extends StatelessWidget {
       DiffLineType.context => (null, ' '),
       DiffLineType.noNewline => (null, ''),
     };
-    final numberStyle = TextStyle(fontFamily: monoFamily, fontSize: 11.5, height: 1.45, color: c.textMuted);
+    final numberStyle = TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, height: 1.45, color: c.textMuted);
     Widget number(int? n) => SizedBox(
       width: 44,
       child: Text(n?.toString() ?? '', textAlign: TextAlign.right, style: numberStyle),
@@ -200,7 +205,7 @@ class DiffLineView extends StatelessWidget {
                 '$prefix${line.text}',
                 style: TextStyle(
                   fontFamily: monoFamily,
-                  fontSize: 12,
+                  fontSize: TextSize.label,
                   height: 1.45,
                   color: line.type == DiffLineType.noNewline ? c.textMuted : c.textPrimary,
                 ),
@@ -239,14 +244,14 @@ class _CommentCard extends StatelessWidget {
             children: [
               Pill(label: comment.severity.isEmpty ? '—' : comment.severity, color: color),
               const SizedBox(width: 8),
-              Mono(comment.agent, size: 11),
+              Mono(comment.agent, size: TextSize.caption),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   where,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontFamily: monoFamily, fontSize: 11, color: c.textMuted),
+                  style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.caption, color: c.textMuted),
                 ),
               ),
             ],

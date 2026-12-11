@@ -18,6 +18,7 @@ import '../../data/inventory_parser.dart';
 import '../../data/inventory_repository.dart';
 import '../../data/models.dart';
 import '../reference/reference_nav.dart';
+import '../../core/theme/app_theme.dart';
 
 enum AdrFilter {
   all('todos', AdrStatusGroup.all),
@@ -137,10 +138,10 @@ class _AdrsPageState extends State<AdrsPage> with RefreshLoop<AdrsPage> {
     final adrs = _adrs;
     if (adrs == null) {
       return refreshFailed
-          ? const Center(child: Muted('não foi possível ler os ADRs', size: 13))
+          ? const EmptyState('Não foi possível ler os ADRs', error: true)
           : const SizedBox.shrink();
     }
-    if (adrs.isEmpty) return const Center(child: Muted('este projeto não tem ADRs', size: 13));
+    if (adrs.isEmpty) return const EmptyState('Este projeto não tem ADRs', hint: 'Crie o primeiro com /adr new.');
     final query = _query;
     final visible = [
       for (final a in adrs)
@@ -207,7 +208,7 @@ class _SubmoduleBanner extends StatelessWidget {
         color: c.elevated,
         border: Border(bottom: BorderSide(color: c.border)),
       ),
-      child: Muted(adrSubmoduleLabel(submodule), size: 12),
+      child: Muted(adrSubmoduleLabel(submodule), size: TextSize.label),
     );
   }
 }
@@ -256,7 +257,7 @@ class _AdrList extends StatelessWidget {
                       prefixIcon: Icon(Icons.search, size: 16),
                       hintText: 'buscar em título e tags',
                     ),
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: TextSize.body),
                     onChanged: onQuery,
                   ),
                 ),
@@ -277,7 +278,7 @@ class _AdrList extends StatelessWidget {
                 for (final f in AdrFilter.values)
                   ChoiceChip(
                     key: ValueKey('adrs-filter-${f.name}'),
-                    label: Text(f.label, style: const TextStyle(fontSize: 11)),
+                    label: Text(f.label, style: const TextStyle(fontSize: TextSize.caption)),
                     selected: f == filter,
                     showCheckmark: false,
                     visualDensity: VisualDensity.compact,
@@ -289,7 +290,7 @@ class _AdrList extends StatelessWidget {
           if (refreshFailed)
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: Muted('não foi possível atualizar; mostrando a leitura anterior', size: 11),
+              child: Muted('não foi possível atualizar; mostrando a leitura anterior', size: TextSize.caption),
             ),
           Expanded(
             child: adrs.isEmpty
@@ -347,7 +348,7 @@ class _AdrTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: TextSize.body,
                         fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                         color: selected ? c.textPrimary : c.textSecondary,
                       ),
@@ -364,7 +365,7 @@ class _AdrTile extends StatelessWidget {
                     error,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: c.fail),
+                    style: TextStyle(fontSize: TextSize.caption, color: c.fail),
                   ),
                 ),
             ],
@@ -409,12 +410,12 @@ class _AdrDetail extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Mono(entry.id, color: c.textMuted, size: 14),
+              Mono(entry.id, color: c.textMuted, size: TextSize.body),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   entry.title.isEmpty ? '(sem título)' : entry.title,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: c.textPrimary),
+                  style: TextStyle(fontSize: TextSize.heading, fontWeight: FontWeight.w600, color: c.textPrimary),
                 ),
               ),
               const SizedBox(width: 10),
@@ -460,16 +461,23 @@ class _AdrDetail extends StatelessWidget {
               ],
             ),
           ],
-          if (warning != null) ...[const SizedBox(height: 8), Muted(warning, size: 11)],
+          if (warning != null) ...[const SizedBox(height: 8), Muted(warning, size: TextSize.caption)],
           if (chain.length > 1) ...[
             const SizedBox(height: 14),
             _Chain(chain: chain, selected: entry.id, onSelect: onSelect),
           ],
           const SizedBox(height: 18),
           if (error != null) ...[
-            Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+            Text(
+              error,
+              style: TextStyle(fontSize: TextSize.label, color: c.fail),
+            ),
             const SizedBox(height: 12),
-            if (body.isNotEmpty) SelectableText(body, style: TextStyle(fontSize: 12, color: c.textSecondary)),
+            if (body.isNotEmpty)
+              SelectableText(
+                body,
+                style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+              ),
           ] else
             MarkdownView(body, onLink: onLink, inlineSyntaxes: syntaxes),
         ],
@@ -551,7 +559,11 @@ class _ChainItem extends StatelessWidget {
       ),
       child: Text(
         item.id,
-        style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w600 : FontWeight.w400, color: color),
+        style: TextStyle(
+          fontSize: TextSize.label,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          color: color,
+        ),
       ),
     );
     if (selected || !exists) return label;

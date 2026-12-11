@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { loadWorkflow, STACK, pass, fail, meteredBudget } from './harness.mjs'
+import { loadWorkflow, execVia, STACK, pass, fail, meteredBudget } from './harness.mjs'
 
 const implement = loadWorkflow('smart-implement')
 const verify = loadWorkflow('smart-verify')
@@ -128,15 +128,17 @@ test('trace entries carry blocking findings ≤300', async () => {
 
 test('g1/escalate prompts pass --attempt', async () => {
   const prompts = {}
+  const cmds = {}
   let n = 0
   const { agent: base } = mockAgent(() => (++n <= 2 ? fail('G1', 'lib/a.dart', `rule${n}`) : pass('G1')))
   const agent = (p, o) => { prompts[o.label] = p; return base(p, o) }
-  const r = await implement({ args: baseArgs([{ id: 'T1', complexity: 'S' }]), agent })
+  const r = await implement({ args: baseArgs([{ id: 'T1', complexity: 'S' }]), agent, exec: execVia(agent, cmds) })
   assert.equal(r.status, 'done')
   assert.match(prompts['g1:T1#1'], /--role g1 --task T1 --attempt 1 --tier haiku /)
   assert.match(prompts['g1:T1#2'], /--role g1 --task T1 --attempt 2 --tier haiku /)
   assert.match(prompts['g1:T1#3'], /--role g1 --task T1 --attempt 3 --tier sonnet /)
-  assert.match(prompts['rollback:T1'], /--role escalate --task T1 --attempt 2 --tier sonnet /)
+  assert.match(cmds['rollback:T1'], /wf-checkpoint\.sh restore \/r cp0$/)
+  assert.match(cmds['event:T1'], /--role escalate --task T1 --attempt 2 --tier sonnet /)
 })
 
 test('dev prompt registers the task checkpoint in the start event', async () => {
@@ -178,6 +180,30 @@ test('dev without structured result and no changes counts as a failed attempt an
   assert.equal(r.tasks[0].tier, 'sonnet')
 })
 
+test('G0 and rollback run as commands, never as agents; a gate that crashes blocks the task', async () => {
+  const labels = []
+  let n = 0
+  const agent = async (_p, o) => {
+    labels.push(o.label)
+    if (o.label.startsWith('dev')) return { status: 'done', summary: 's', files_changed: ['lib/a.dart'] }
+    return ++n <= 2 ? fail('G1', 'lib/a.dart', `rule${n}`) : pass('G1')
+  }
+  const exec = async (cmd, o) => (o.label.startsWith('g0') ? { code: 0, stdout: `noise\n${JSON.stringify(pass('G0'))}\n`, stderr: '' } : { code: 0, stdout: 'restored 1 path(s) to cp0\n', stderr: '' })
+  const r = await implement({ args: baseArgs([{ id: 'T1', complexity: 'S' }]), agent, exec })
+  assert.equal(r.status, 'done')
+  assert.ok(!labels.some(l => /^(g0|rollback)/.test(l)))
+  assert.deepEqual(r.trace.filter(e => e.role === 'ops').map(e => e.verdict), ['ok'])
+
+  const crash = async (cmd, o) => (o.label.startsWith('g0') ? { code: 2, stdout: '', stderr: 'Traceback' } : { code: 0, stdout: '', stderr: '' })
+  const b = await implement({ args: baseArgs([{ id: 'T1', complexity: 'S' }]), agent, exec: crash })
+  assert.equal(b.reason, 'g0_failed_to_run')
+
+  const norestore = async (cmd, o) => (o.label.startsWith('g0') ? { code: 0, stdout: JSON.stringify(pass('G0')), stderr: '' } : { code: 1, stdout: '', stderr: 'fatal: bad tree' })
+  n = -10
+  const c = await implement({ args: baseArgs([{ id: 'T1', complexity: 'S' }]), agent, exec: norestore })
+  assert.equal(c.reason, 'rollback_failed')
+})
+
 test('verify with skip_g2 never spawns the QA agent', async () => {
   const labels = []
   const agent = async (_p, o) => { labels.push(o.label); return { gate: 'G1', verdict: 'pass', findings: [] } }
@@ -187,17 +213,17 @@ test('verify with skip_g2 never spawns the QA agent', async () => {
   assert.ok(!labels.some(l => l.startsWith('g2')))
 })
 
-test('the next task checkpoint is the file gate_g0 wrote, never the relayed sha', async () => {
+test('the next task checkpoint is the file gate_g0 wrote, not the snapshot it printed', async () => {
   const prompts = []
   const agent = async (p, o) => {
     if (o.label.startsWith('dev')) { prompts.push(p); return { status: 'done', summary: 's', files_changed: ['lib/a.dart'] } }
-    if (o.label.startsWith('g0')) return { ...pass('G0'), snapshot: 'corrupted-by-relay' }
+    if (o.label.startsWith('g0')) return { ...pass('G0'), snapshot: 'printed-sha' }
     return pass('G1')
   }
   const r = await implement({ args: baseArgs([{ id: 'T1', complexity: 'S' }, { id: 'T2', complexity: 'S' }]), agent })
   assert.match(prompts[1], /--checkpoint @\/d\/checkpoints\/T1\.tree/)
   assert.equal(r.checkpoint, '@/d/checkpoints/T2.tree')
-  assert.ok(!prompts.join('\n').includes('corrupted-by-relay'))
+  assert.ok(!prompts.join('\n').includes('printed-sha'))
 })
 
 test('verify G2 prompt uses stack.g2_runtime when present and the dart MCP text otherwise', async () => {

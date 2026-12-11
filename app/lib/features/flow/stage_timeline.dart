@@ -10,6 +10,7 @@ import '../../data/flow_aggregates.dart';
 import '../../data/models.dart';
 import '../../data/orgs.dart';
 import '../../data/report_models.dart';
+import '../../core/theme/app_theme.dart';
 
 /// As 8 etapas com o relatório de cada uma colapsável. [project] `null` é o modo leitura (histórico): os
 /// artefatos aparecem sem link para a aba Artefatos.
@@ -51,7 +52,7 @@ class _StageTimelineState extends State<StageTimeline> with SessionLauncher<Stag
     final c = context.colors;
     return Panel(
       title: 'Linha do tempo',
-      trailing: widget.report == null ? const Muted('sem relatório deste ciclo', size: 11) : null,
+      trailing: widget.report == null ? const Muted('sem relatório deste ciclo', size: TextSize.caption) : null,
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -78,7 +79,11 @@ class _StageTimelineState extends State<StageTimeline> with SessionLauncher<Stag
           const SizedBox(width: 12),
           SizedBox(
             width: 120,
-            child: Mono(s.label, size: 12, color: state == StageState.pending ? c.textMuted : c.textPrimary),
+            child: Mono(
+              s.label,
+              size: TextSize.label,
+              color: state == StageState.pending ? c.textMuted : c.textPrimary,
+            ),
           ),
           SizedBox(
             width: 100,
@@ -88,16 +93,16 @@ class _StageTimelineState extends State<StageTimeline> with SessionLauncher<Stag
               StageState.done when minutes != null => '${minutes}m',
               StageState.done => 'concluída',
               StageState.pending => '—',
-            }, size: 11),
+            }, size: TextSize.caption),
           ),
           if (entry != null && entry.attempt > 1) Pill(label: 'tentativa ${entry.attempt}', color: c.warn, dot: false),
           const Spacer(),
           if (entry == null)
             state == StageState.pending || widget.report == null
                 ? const SizedBox.shrink()
-                : const Muted('sem relatório desta etapa', size: 11)
+                : const Muted('sem relatório desta etapa', size: TextSize.caption)
           else if (widget.onSelect == null)
-            Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 16, color: c.textMuted),
+            DisclosureChevron(open: expanded, size: 16),
         ],
       ),
     );
@@ -124,7 +129,7 @@ class _StageTimelineState extends State<StageTimeline> with SessionLauncher<Stag
                     key: ValueKey('timeline-chevron-${s.name}'),
                     tooltip: expanded ? 'Recolher relatório' : 'Expandir relatório',
                     onPressed: toggle,
-                    icon: Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 16, color: c.textMuted),
+                    icon: DisclosureChevron(open: expanded, size: 16),
                   ),
               ],
             ),
@@ -143,7 +148,7 @@ class _StageTimelineState extends State<StageTimeline> with SessionLauncher<Stag
         children: [
           Text(
             title,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: c.textMuted),
+            style: TextStyle(fontSize: TextSize.caption, fontWeight: FontWeight.w600, color: c.textMuted),
           ),
           const SizedBox(height: 6),
           ...children,
@@ -163,7 +168,7 @@ class _StageTimelineState extends State<StageTimeline> with SessionLauncher<Stag
             MarkdownView(entry.summaryMd, onLink: openLink),
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Muted(countLabel(entry.attempt, 'tentativa'), size: 11),
+            child: Muted(countLabel(entry.attempt, 'tentativa'), size: TextSize.caption),
           ),
           for (final f in entry.findings)
             if (f.accepted.isNotEmpty || f.rejected.isNotEmpty)
@@ -184,9 +189,8 @@ class _StageTimelineState extends State<StageTimeline> with SessionLauncher<Stag
                       Mono(rel)
                     else
                       TextButton(
-                        style: TextButton.styleFrom(foregroundColor: c.accent),
                         onPressed: () => context.go(artifactsLocation(project, rel)),
-                        child: Text(rel, style: const TextStyle(fontSize: 12)),
+                        child: Text(rel, style: const TextStyle(fontSize: TextSize.label)),
                       ),
                 ],
               ),
@@ -283,7 +287,7 @@ class _RejectedRow extends StatelessWidget {
                 if (finding.reasonMd.isNotEmpty)
                   InlineMarkdown(
                     'motivo: ${finding.reasonMd}',
-                    style: TextStyle(fontSize: 12, height: 1.5, color: c.textSecondary),
+                    style: TextStyle(fontSize: TextSize.label, height: 1.5, color: c.textSecondary),
                   ),
               ],
             ),
@@ -326,7 +330,7 @@ class DecisionTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (stage case final stage?) ...[Mono(stage.label, size: 11), const SizedBox(width: 8)],
+              if (stage case final stage?) ...[Mono(stage.label, size: TextSize.caption), const SizedBox(width: 8)],
               Flexible(
                 child: Pill(label: decision.by, color: decisionAuthorColor(c, decision.by), mono: true, dot: false),
               ),
@@ -336,12 +340,12 @@ class DecisionTile extends StatelessWidget {
           const SizedBox(height: 4),
           InlineMarkdown(
             decision.textMd,
-            style: TextStyle(fontSize: 13, height: 1.5, color: mistake ? c.fail : c.textPrimary),
+            style: TextStyle(fontSize: TextSize.body, height: 1.5, color: mistake ? c.fail : c.textPrimary),
           ),
           if (decision.alternativeMd case final alternative?)
             InlineMarkdown(
               'alternativa: $alternative',
-              style: TextStyle(fontSize: 12, height: 1.5, color: c.textSecondary),
+              style: TextStyle(fontSize: TextSize.label, height: 1.5, color: c.textSecondary),
             ),
         ],
       ),

@@ -19,9 +19,10 @@ import '../sessions/session_cubit.dart';
 import '../sessions/session_events.dart';
 import '../sessions/session_view.dart';
 import 'stage_timeline.dart';
+import '../../core/theme/app_theme.dart';
 
 /// "Aguardando você": questions the project's sessions hold, answered here, plus pending permissions and `running`
-/// stages whose session ended, both sent to Sessões. The session the side panel shows is left out. Nothing to show →
+/// stages whose session ended, both sent to Conversas. The session the side panel shows is left out. Nothing to show →
 /// no space taken.
 class AwaitingPanel extends StatelessWidget {
   const AwaitingPanel({
@@ -30,6 +31,7 @@ class AwaitingPanel extends StatelessWidget {
     required this.report,
     required this.cardGate,
     required this.shownSessionId,
+    required this.maxHeight,
   });
 
   final String projectName;
@@ -38,6 +40,9 @@ class AwaitingPanel extends StatelessWidget {
   /// The gate the Fluxo's cycle card shows (`cardGate`): its session is decided there.
   final StageReport? cardGate;
   final String? shownSessionId;
+
+  /// Height the panel may take above the stage session; past it the panel scrolls on its own.
+  final double maxHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -49,28 +54,36 @@ class AwaitingPanel extends StatelessWidget {
     final ended = awaitingEnded(endedStageSessions(report, all), shownSessionId);
     if (pending.isEmpty && ended.isEmpty) return const SizedBox.shrink();
     final repository = SessionsScope.of(context);
-    return Padding(
+    final c = context.colors;
+    // The bottom border keeps the stage session below from reading as a continuation of a cut-off question.
+    return Container(
       key: const ValueKey('flow-awaiting'),
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Panel(
-        title: 'Aguardando você',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final s in pending)
-              BlocProvider(
-                key: ValueKey('awaiting-${s.id}'),
-                create: (_) => SessionCubit(repository, s.id),
-                child: _SessionPending(session: s, report: report),
-              ),
-            for (final e in ended)
-              _SessionsLink(
-                key: ValueKey('awaiting-ended-${e.stage.name}'),
-                icon: Icons.link_off,
-                text: '${e.stage.label}: sessão encerrada — retome em Sessões',
-                session: e.session,
-              ),
-          ],
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.border)),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Panel(
+          title: 'Aguardando você',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final s in pending)
+                BlocProvider(
+                  key: ValueKey('awaiting-${s.id}'),
+                  create: (_) => SessionCubit(repository, s.id),
+                  child: _SessionPending(session: s, report: report),
+                ),
+              for (final e in ended)
+                _SessionsLink(
+                  key: ValueKey('awaiting-ended-${e.stage.name}'),
+                  icon: Icons.link_off,
+                  text: '${e.stage.label}: sessão encerrada — retome em Conversas',
+                  session: e.session,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -153,7 +166,7 @@ class _Source extends StatelessWidget {
       children: [
         Icon(Icons.help_outline, size: 15, color: c.awaiting),
         const SizedBox(width: 8),
-        Mono(stage?.label ?? session.command.split(' ').first, size: 12, color: c.textPrimary),
+        Mono(stage?.label ?? session.command.split(' ').first, size: TextSize.label, color: c.textPrimary),
         const SizedBox(width: 8),
         Expanded(
           child: Tooltip(
@@ -161,13 +174,16 @@ class _Source extends StatelessWidget {
             child: Text(
               session.title,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: c.textSecondary),
+              style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
             ),
           ),
         ),
         TextButton(
           onPressed: () => context.go('/p/${session.project}/sessions/${session.id}'),
-          child: Text('abrir sessão', style: TextStyle(color: c.accent, fontSize: 12)),
+          child: Text(
+            'abrir sessão',
+            style: TextStyle(color: c.accent, fontSize: TextSize.label),
+          ),
         ),
       ],
     );
@@ -196,9 +212,9 @@ class _StageReportBlock extends StatelessWidget {
         children: [
           Row(
             children: [
-              Mono(entry.stage.label, color: c.textPrimary, size: 12),
+              Mono(entry.stage.label, color: c.textPrimary, size: TextSize.label),
               const SizedBox(width: 8),
-              const Muted('relatório da etapa', size: 11),
+              const Muted('relatório da etapa', size: TextSize.caption),
             ],
           ),
           const SizedBox(height: 8),
@@ -230,11 +246,17 @@ class _SessionsLink extends StatelessWidget {
           Icon(icon, size: 16, color: c.warn),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text, style: TextStyle(fontSize: 12.5, color: c.textPrimary)),
+            child: Text(
+              text,
+              style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
+            ),
           ),
           TextButton(
             onPressed: () => context.go('/p/${session.project}/sessions/${session.id}'),
-            child: Text('abrir em Sessões', style: TextStyle(color: c.accent, fontSize: 12)),
+            child: Text(
+              'abrir em Conversas',
+              style: TextStyle(color: c.accent, fontSize: TextSize.label),
+            ),
           ),
         ],
       ),

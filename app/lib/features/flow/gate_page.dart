@@ -26,6 +26,7 @@ import '../sessions/session_view.dart';
 import 'gate_diff.dart';
 import 'gate_map.dart';
 import 'report_extras.dart';
+import '../../core/theme/app_theme.dart';
 
 const _kMinTarget = 44.0;
 const _kMaxWidth = 760.0;
@@ -163,7 +164,7 @@ class _GatePageState extends State<GatePage> {
       Text(
         gate.summary,
         key: const ValueKey('gate-summary'),
-        style: TextStyle(fontSize: 14, height: 1.5, color: context.colors.textPrimary),
+        style: TextStyle(fontSize: TextSize.body, height: 1.5, color: context.colors.textPrimary),
       ),
       if (gate.map case final map?) ..._mapSections(map, sessionId == null ? null : detail?.summary),
       if (gate.risks.isNotEmpty) ...[const SizedBox(height: 20), _Risks(gate.risks)],
@@ -251,7 +252,10 @@ class _GatePageState extends State<GatePage> {
         title: map.built ? 'O que foi construído' : 'Como isso vai ser construído',
         children: [
           if (map.summary.isNotEmpty) ...[
-            Text(map.summary, style: TextStyle(fontSize: 13, height: 1.45, color: c.textPrimary)),
+            Text(
+              map.summary,
+              style: TextStyle(fontSize: TextSize.body, height: 1.45, color: c.textPrimary),
+            ),
             const SizedBox(height: 14),
           ],
           GateMapView(map: map),
@@ -274,7 +278,7 @@ class _GatePageState extends State<GatePage> {
               key: const ValueKey('gate-map-diff'),
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Muted('Diferente do plano', size: 11),
+                const Muted('Diferente do plano', size: TextSize.caption),
                 const SizedBox(height: 6),
                 for (final n in diff)
                   _Bullet(
@@ -293,9 +297,12 @@ class _GatePageState extends State<GatePage> {
               key: const ValueKey('gate-map-same'),
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Muted('Igual ao plano', size: 11),
+                const Muted('Igual ao plano', size: TextSize.caption),
                 const SizedBox(height: 6),
-                Text(same, style: TextStyle(fontSize: 13, color: c.textPrimary)),
+                Text(
+                  same,
+                  style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
+                ),
               ],
             ),
           ],
@@ -306,7 +313,7 @@ class _GatePageState extends State<GatePage> {
                 key: const ValueKey('gate-map-talk'),
                 style: TextButton.styleFrom(foregroundColor: c.textSecondary, minimumSize: const Size(0, _kMinTarget)),
                 onPressed: () => unawaited(showAsideQuestion(context, session)),
-                child: const Text('não entendi, quero perguntar', style: TextStyle(fontSize: 12.5)),
+                child: const Text('não entendi, quero perguntar', style: TextStyle(fontSize: TextSize.body)),
               ),
             )
           else
@@ -328,13 +335,13 @@ class _GatePageState extends State<GatePage> {
           title: 'O que você ganha e o que abre mão',
           children: [
             if (map.gains.isNotEmpty) ...[
-              const Muted('Ganha', size: 11.5),
+              const Muted('Ganha', size: TextSize.label),
               const SizedBox(height: 4),
               for (final g in map.gains) _Bullet(g),
             ],
             if (map.costs.isNotEmpty) ...[
               if (map.gains.isNotEmpty) const SizedBox(height: 6),
-              const Muted('Abre mão', size: 11.5),
+              const Muted('Abre mão', size: TextSize.label),
               const SizedBox(height: 4),
               for (final cost in map.costs) _Bullet(cost),
             ],
@@ -412,7 +419,7 @@ class _GatePageState extends State<GatePage> {
           Text(
             text,
             key: const ValueKey('gate-adjust'),
-            style: TextStyle(fontSize: 13, color: c.textPrimary),
+            style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
           ),
         ],
         const SizedBox(height: 8),
@@ -436,7 +443,7 @@ class _GatePageState extends State<GatePage> {
       ],
       if (count.isNotEmpty) ...[
         const SizedBox(height: 12),
-        Muted(count, key: const ValueKey('gate-task-count'), size: 12.5),
+        Muted(count, key: const ValueKey('gate-task-count'), size: TextSize.body),
       ],
     ];
   }
@@ -495,7 +502,7 @@ class _Header extends StatelessWidget {
     final at = items.indexWhere((i) => Uri.parse(i.route).path == path);
     final next = nextAttentionRoute(items, location);
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, kTitleBarInset, 20, 8),
+      padding: const EdgeInsets.fromLTRB(kTrafficLightsInset, 8, 20, 8),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: c.border)),
       ),
@@ -506,7 +513,7 @@ class _Header extends StatelessWidget {
             style: TextButton.styleFrom(foregroundColor: c.textSecondary, minimumSize: const Size(0, _kMinTarget)),
             onPressed: onBack,
             icon: const Icon(Icons.arrow_back, size: 16),
-            label: const Text('Voltar', style: TextStyle(fontSize: 12)),
+            label: const Text('Voltar', style: TextStyle(fontSize: TextSize.label)),
           ),
           const Spacer(),
           if (at >= 0) Muted('Pendência ${at + 1} de ${items.length}', key: const ValueKey('gate-position')),
@@ -516,7 +523,7 @@ class _Header extends StatelessWidget {
               key: const ValueKey('gate-skip'),
               style: TextButton.styleFrom(foregroundColor: c.textSecondary, minimumSize: const Size(0, _kMinTarget)),
               onPressed: () => context.go(next),
-              child: const Text('Pular', style: TextStyle(fontSize: 12)),
+              child: const Text('Pular', style: TextStyle(fontSize: TextSize.label)),
             ),
           ],
         ],
@@ -536,8 +543,10 @@ class _Unavailable extends StatelessWidget {
   const _Unavailable();
 
   @override
-  Widget build(BuildContext context) =>
-      const Center(key: ValueKey('gate-unavailable'), child: Muted('gate indisponível', size: 13));
+  Widget build(BuildContext context) => const Center(
+    key: ValueKey('gate-unavailable'),
+    child: Muted('gate indisponível', size: TextSize.body),
+  );
 }
 
 /// One centered column, wide enough to read and no wider.
@@ -605,7 +614,10 @@ class _Risks extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Text(r.text, style: TextStyle(fontSize: 13, color: c.textPrimary)),
+                  child: Text(
+                    r.text,
+                    style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
+                  ),
                 ),
                 if (riskSourceLabel(r.source) case final source?) ...[
                   const SizedBox(width: 10),
@@ -630,7 +642,11 @@ class _Section extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [Muted(title, size: 11), const SizedBox(height: 8), ...children],
+      children: [
+        Muted(title, size: TextSize.caption),
+        const SizedBox(height: 8),
+        ...children,
+      ],
     ),
   );
 }
@@ -649,9 +665,15 @@ class _AnswerRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(question, style: TextStyle(fontSize: 12.5, color: c.textSecondary)),
+          Text(
+            question,
+            style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+          ),
           const SizedBox(height: 2),
-          Text(answer, style: TextStyle(fontSize: 13, color: c.textPrimary)),
+          Text(
+            answer,
+            style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
+          ),
         ],
       ),
     );
@@ -666,7 +688,10 @@ class _Bullet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: Text('· $text', style: TextStyle(fontSize: 13, color: context.colors.textPrimary)),
+    child: Text(
+      '· $text',
+      style: TextStyle(fontSize: TextSize.body, color: context.colors.textPrimary),
+    ),
   );
 }
 
@@ -689,7 +714,10 @@ class _LegendItem extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 6),
-      Text(word, style: TextStyle(fontSize: 12, color: context.colors.textSecondary)),
+      Text(
+        word,
+        style: TextStyle(fontSize: TextSize.label, color: context.colors.textSecondary),
+      ),
     ],
   );
 }
@@ -713,10 +741,13 @@ class _ApproachRow extends StatelessWidget {
               children: [
                 Text(
                   approach.label,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.textPrimary),
+                  style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textPrimary),
                 ),
                 const SizedBox(height: 2),
-                Text(approach.text, style: TextStyle(fontSize: 12.5, height: 1.4, color: c.textSecondary)),
+                Text(
+                  approach.text,
+                  style: TextStyle(fontSize: TextSize.body, height: 1.4, color: c.textSecondary),
+                ),
               ],
             ),
           ),
@@ -744,7 +775,10 @@ class _Notice extends StatelessWidget {
         Icon(icon, size: 16, color: c.textSecondary),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(text, style: TextStyle(fontSize: 13, color: c.textSecondary)),
+          child: Text(
+            text,
+            style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+          ),
         ),
       ],
     );
@@ -769,7 +803,7 @@ class _WaitReason extends StatelessWidget {
           icon: Icons.schedule,
           text: switch (reason) {
             GateWaitReason.otherRequest => 'a sessão espera outra resposta',
-            GateWaitReason.sessionEnded => 'sessão encerrada, retome em Sessões',
+            GateWaitReason.sessionEnded => 'sessão encerrada, retome em Conversas',
             GateWaitReason.terminal => 'a etapa rodou no terminal, sem sessão no app',
             GateWaitReason.notArrived => 'a pergunta ainda não chegou',
           },
@@ -780,15 +814,13 @@ class _WaitReason extends StatelessWidget {
             key: const ValueKey('gate-open-session'),
             style: TextButton.styleFrom(foregroundColor: c.textPrimary, minimumSize: const Size(0, _kMinTarget)),
             onPressed: () => context.go(sessionLocation(session)),
-            child: const Text('abrir a conversa', style: TextStyle(fontSize: 12.5)),
+            child: const Text('abrir a conversa', style: TextStyle(fontSize: TextSize.body)),
           ),
         ],
       ],
     );
   }
 }
-
-bool _isAdjust(String label) => label.trim().toLowerCase().startsWith('ajustar');
 
 /// Number and text of a `pr` point, then its why, anchor and excerpt from the [block] question of the same text.
 class _PointHead extends StatelessWidget {
@@ -819,14 +851,14 @@ class _PointHead extends StatelessWidget {
             Text(
               '${index + 1}',
               key: ValueKey('gate-q-$index-number'),
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color),
+              style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600, color: color),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 text,
                 key: ValueKey('gate-point-$index-text'),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary),
+                style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600, color: c.textPrimary),
               ),
             ),
           ],
@@ -836,7 +868,7 @@ class _PointHead extends StatelessWidget {
           Text(
             why,
             key: ValueKey('gate-point-$index-why'),
-            style: TextStyle(fontSize: 13, height: 1.45, color: c.textSecondary),
+            style: TextStyle(fontSize: TextSize.body, height: 1.45, color: c.textSecondary),
           ),
         ],
         if (block?.anchor case final anchor?) ...[
@@ -923,7 +955,7 @@ class _GateFormState extends State<_GateForm> {
       final label = _picked[q];
       final text = _free[q]!.text.trim();
       out.remove(q);
-      if (label != null && !_isAdjust(label)) {
+      if (label != null && !isAdjustLabel(label)) {
         out[q] = label;
       } else if (label != null && text.isNotEmpty) {
         out[q] = text;
@@ -934,8 +966,11 @@ class _GateFormState extends State<_GateForm> {
 
   Future<void> _submit(Map<String, String> answers) async {
     setState(() => _sending = true);
-    await widget.onSend(answers);
-    if (mounted) setState(() => _sending = false);
+    try {
+      await widget.onSend(answers);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -983,13 +1018,17 @@ class _GateFormState extends State<_GateForm> {
               Text(
                 '${index + 1}',
                 key: ValueKey('gate-q-$index-number'),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: decided ? c.textSecondary : c.warn),
+                style: TextStyle(
+                  fontSize: TextSize.title,
+                  fontWeight: FontWeight.w600,
+                  color: decided ? c.textSecondary : c.warn,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   q.question,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary),
+                  style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600, color: c.textPrimary),
                 ),
               ),
             ],
@@ -1004,7 +1043,7 @@ class _GateFormState extends State<_GateForm> {
             enabled: !_sending,
             minLines: 1,
             maxLines: 4,
-            style: TextStyle(fontSize: 13, color: c.textPrimary),
+            style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
             decoration: InputDecoration(
               isDense: true,
               hintText: widget.approval ? 'o ajuste, se escolher Ajustar' : 'outra resposta, no lugar da opção',
@@ -1039,7 +1078,7 @@ class _GateFormState extends State<_GateForm> {
               enabled: !_sending,
               minLines: 2,
               maxLines: 6,
-              style: TextStyle(fontSize: 13, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
               decoration: const InputDecoration(isDense: true, hintText: 'o que mudar neste trecho'),
             ),
           ],
@@ -1076,10 +1115,16 @@ class _GateFormState extends State<_GateForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(option.label, style: TextStyle(fontSize: 13, color: c.textPrimary)),
+                  Text(
+                    option.label,
+                    style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
+                  ),
                   if (option.description.isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    Text(option.description, style: TextStyle(fontSize: 12.5, color: c.textSecondary)),
+                    Text(
+                      option.description,
+                      style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+                    ),
                   ],
                 ],
               ),
@@ -1118,7 +1163,7 @@ class _GateFormState extends State<_GateForm> {
                     key: const ValueKey('gate-artifact'),
                     style: TextButton.styleFrom(foregroundColor: c.textSecondary),
                     onPressed: () => context.go(artifact),
-                    child: const Text('ver o documento', style: TextStyle(fontSize: 12)),
+                    child: const Text('ver o documento', style: TextStyle(fontSize: TextSize.label)),
                   ),
                 ],
               ],
@@ -1128,14 +1173,9 @@ class _GateFormState extends State<_GateForm> {
               Expanded(child: Muted('$decided de $total decididas', key: const ValueKey('gate-progress'))),
               FilledButton(
                 key: const ValueKey('gate-send'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.accent,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, _kMinTarget),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                ),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, _kMinTarget)),
                 onPressed: decided == total && !_sending ? () => unawaited(_submit(draft)) : null,
-                child: const Text('Enviar decisões', style: TextStyle(fontSize: 13)),
+                child: const Text('Enviar decisões', style: TextStyle(fontSize: TextSize.body)),
               ),
             ],
           ),

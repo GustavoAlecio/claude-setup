@@ -193,7 +193,8 @@ void main() {
       expect(tester.widget(_key('inbox-row-0-action')), isA<FilledButton>());
       expect(tester.widget(_key('inbox-row-1-action')), isA<OutlinedButton>());
       expect(tester.widget(_key('inbox-row-2-action')), isA<OutlinedButton>());
-      expect(_in('inbox-waiting', find.text('3')), findsOneWidget);
+      expect(_in('inbox-waiting', find.text('2')), findsOneWidget);
+      expect(_in('inbox-pr-rows', find.text('1')), findsOneWidget);
       expect(_key('inbox-empty'), findsNothing);
     });
 

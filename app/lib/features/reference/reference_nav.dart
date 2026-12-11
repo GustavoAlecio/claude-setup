@@ -11,6 +11,7 @@ import '../../data/docs_repository.dart';
 import '../../data/docs_models.dart';
 import '../../data/models.dart';
 import '../../data/orgs.dart';
+import '../../core/theme/app_theme.dart';
 
 final _lastListings = <String, DocsListing>{};
 
@@ -123,8 +124,10 @@ class _Section extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.fromLTRB(18, 16, 18, 6), child: Muted(label, size: 11));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+    child: Muted(label, size: TextSize.caption),
+  );
 }
 
 class _RefItem extends StatelessWidget {
@@ -159,7 +162,7 @@ class _RefItem extends StatelessWidget {
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: TextSize.body,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     color: selected ? c.textPrimary : c.textSecondary,
                   ),

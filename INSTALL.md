@@ -5,8 +5,8 @@
 - [Claude Code](https://claude.com/claude-code) installed and run at least once (so `~/.claude/` exists).
 - `bash` 3.2+ (default on macOS) or `bash` 4+ on Linux.
 - `git`, `python3`.
-- For the Smart Flow: dynamic workflows enabled in Claude Code (`/config` → Dynamic workflows). For the Flutter stack, `dart`/`flutter` on PATH (or `fvm`) and the `dart-flutter` MCP server for G2 runtime checks.
-- `node` 18+ only to run `tests/`.
+- For the Smart Flow: `node` 18+ and `cd engine && npm ci` once; `/implement`, `/verify` and ToT `/plan` run their workflows through `bin/wf-run.sh`, which needs the engine's Agent SDK. For the Flutter stack, `dart`/`flutter` on PATH (or `fvm`) and the `dart-flutter` MCP server for G2 runtime checks.
+- `node` 18+ also to run `tests/`.
 
 ## Install
 

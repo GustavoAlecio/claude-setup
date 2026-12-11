@@ -515,7 +515,7 @@ class _OrgFormState extends State<OrgForm> {
       children: [
         Row(
           children: [
-            const Expanded(child: Muted('GitHub', size: 11)),
+            const Expanded(child: _SectionLabel('GitHub')),
             IconButton(
               key: const ValueKey('org-github-reload'),
               tooltip: 'Recarregar contas',
@@ -526,7 +526,11 @@ class _OrgFormState extends State<OrgForm> {
             ),
           ],
         ),
-        if (_githubError != null) Text(_githubError!, style: TextStyle(fontSize: 12, color: c.warn)),
+        if (_githubError != null)
+          Text(
+            _githubError!,
+            style: TextStyle(fontSize: TextSize.label, color: c.warn),
+          ),
         const SizedBox(height: 6),
         InputDecorator(
           decoration: const InputDecoration(labelText: 'Conta do gh', isDense: true),
@@ -536,7 +540,7 @@ class _OrgFormState extends State<OrgForm> {
               isDense: true,
               isExpanded: true,
               value: account,
-              style: TextStyle(fontSize: 13, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
               items: [
                 const DropdownMenuItem<String?>(value: null, child: Text('conta ativa do gh')),
                 for (final a in accounts ?? const <GithubAccount>[])
@@ -551,15 +555,18 @@ class _OrgFormState extends State<OrgForm> {
         if (note != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(note, style: TextStyle(fontSize: 12, color: c.warn)),
+            child: Text(
+              note,
+              style: TextStyle(fontSize: TextSize.label, color: c.warn),
+            ),
           ),
         const SizedBox(height: 10),
-        const Muted('Orgs do GitHub', size: 11),
+        const Muted('Orgs do GitHub', size: TextSize.caption),
         const SizedBox(height: 6),
         if (_owners.isEmpty)
           const Padding(
             padding: EdgeInsets.only(bottom: 4),
-            child: Muted('nenhuma: PRs e "Para revisar" mostram todas as orgs da conta', size: 12),
+            child: Muted('nenhuma: PRs e "Para revisar" mostram todas as orgs da conta', size: TextSize.label),
           ),
         if (_owners.isNotEmpty)
           Wrap(
@@ -568,7 +575,7 @@ class _OrgFormState extends State<OrgForm> {
             children: [
               for (final owner in _owners)
                 InputChip(
-                  label: Text(owner, style: const TextStyle(fontSize: 12)),
+                  label: Text(owner, style: const TextStyle(fontSize: TextSize.label)),
                   deleteButtonTooltipMessage: 'Remover $owner',
                   onDeleted: _busy ? null : () => _removeOwner(owner),
                 ),
@@ -584,10 +591,10 @@ class _OrgFormState extends State<OrgForm> {
                 controller: _ownerInput,
                 onChanged: (_) => setState(() => _ownerError = null),
                 onSubmitted: _addOwner,
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: TextSize.body),
                 decoration: const InputDecoration(
                   labelText: 'Adicionar org do GitHub',
-                  labelStyle: TextStyle(fontSize: 13),
+                  labelStyle: TextStyle(fontSize: TextSize.body),
                   isDense: true,
                 ),
               ),
@@ -603,11 +610,14 @@ class _OrgFormState extends State<OrgForm> {
         if (_ownerError != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(_ownerError!, style: TextStyle(fontSize: 12, color: c.fail)),
+            child: Text(
+              _ownerError!,
+              style: TextStyle(fontSize: TextSize.label, color: c.fail),
+            ),
           ),
         if (addable.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Muted('sugestões da conta ${_account ?? 'ativa do gh'}:', size: 11),
+          Muted('sugestões da conta ${_account ?? 'ativa do gh'}:', size: TextSize.caption),
           const SizedBox(height: 4),
           Wrap(
             spacing: 6,
@@ -615,7 +625,7 @@ class _OrgFormState extends State<OrgForm> {
             children: [
               for (final s in addable)
                 ActionChip(
-                  label: Text(s, style: const TextStyle(fontSize: 12)),
+                  label: Text(s, style: const TextStyle(fontSize: TextSize.label)),
                   tooltip: 'Adicionar $s',
                   onPressed: () => _addOwner(s),
                 ),
@@ -628,7 +638,7 @@ class _OrgFormState extends State<OrgForm> {
           Text(
             'o gh clona por https: a conta por org via SSH não vale. Rode gh config set git_protocol ssh.',
             key: const ValueKey('org-github-https'),
-            style: TextStyle(fontSize: 12, color: c.warn),
+            style: TextStyle(fontSize: TextSize.label, color: c.warn),
           ),
         ],
       ],
@@ -648,7 +658,7 @@ class _OrgFormState extends State<OrgForm> {
               isDense: true,
               isExpanded: true,
               value: mode,
-              style: TextStyle(fontSize: 13, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
               items: [
                 DropdownMenuItem<PermissionMode?>(
                   value: null,
@@ -664,7 +674,7 @@ class _OrgFormState extends State<OrgForm> {
                         children: [
                           TextSpan(
                             text: '  ${permissionModeHint(m)}',
-                            style: TextStyle(fontSize: 11, color: c.textMuted),
+                            style: TextStyle(fontSize: TextSize.caption, color: c.textMuted),
                           ),
                         ],
                       ),
@@ -692,7 +702,10 @@ class _OrgFormState extends State<OrgForm> {
         if (mode == PermissionMode.bypassPermissions)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(permissionModeHint(mode!), style: TextStyle(fontSize: 12, color: c.warn)),
+            child: Text(
+              permissionModeHint(mode!),
+              style: TextStyle(fontSize: TextSize.label, color: c.warn),
+            ),
           ),
       ],
     );
@@ -714,14 +727,17 @@ class _OrgFormState extends State<OrgForm> {
               isDense: true,
               isExpanded: true,
               value: _provider,
-              style: TextStyle(fontSize: 13, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
               items: [for (final p in AgentProvider.values) DropdownMenuItem(value: p, child: Text(p.label))],
               onChanged: _busy ? null : _setProvider,
             ),
           ),
         ),
         if (_provider == AgentProvider.anthropic)
-          const Padding(padding: EdgeInsets.only(top: 6), child: Muted('Claude Code com a sua conta', size: 12))
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Muted('Claude Code com a sua conta', size: TextSize.label),
+          )
         else ...[
           const SizedBox(height: 10),
           Row(
@@ -737,11 +753,11 @@ class _OrgFormState extends State<OrgForm> {
                     _agentModels = null;
                   }),
                   onSubmitted: (_) => _loadAgent(),
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: TextSize.body),
                   decoration: InputDecoration(
                     labelText: 'Conta',
                     hintText: 'default (login da IDE)',
-                    hintStyle: TextStyle(fontSize: 13, color: c.textMuted),
+                    hintStyle: TextStyle(fontSize: TextSize.body, color: c.textMuted),
                     floatingLabelBehavior: FloatingLabelBehavior.always,
                     isDense: true,
                   ),
@@ -759,50 +775,58 @@ class _OrgFormState extends State<OrgForm> {
           ),
           const SizedBox(height: 6),
           if (_agentError != null)
-            Text(_agentError!, style: TextStyle(fontSize: 12, color: c.warn))
+            Text(
+              _agentError!,
+              style: TextStyle(fontSize: TextSize.label, color: c.warn),
+            )
           else if (status == null)
-            const Muted('verifique a conta para ver o login e os modelos', size: 12)
+            const Muted('verifique a conta para ver o login e os modelos', size: TextSize.label)
           else if (status.loggedIn)
-            Text('logada', style: TextStyle(fontSize: 12, color: c.pass))
+            Text(
+              'logada',
+              style: TextStyle(fontSize: TextSize.label, color: c.pass),
+            )
           else ...[
             Row(
               children: [
                 Expanded(
                   child: Text(
                     _loggingIn ? 'aguardando o login no Terminal…' : 'sem login: entre com a conta Google desta org',
-                    style: TextStyle(fontSize: 12, color: c.warn),
+                    style: TextStyle(fontSize: TextSize.label, color: c.warn),
                   ),
                 ),
                 if (_loggingIn)
                   TextButton(
                     key: const ValueKey('org-agent-login-cancel'),
                     onPressed: _cancelLogin,
-                    child: const Text('Cancelar', style: TextStyle(fontSize: 12)),
+                    child: const Text('Cancelar', style: TextStyle(fontSize: TextSize.label)),
                   )
                 else
                   FilledButton.icon(
                     key: const ValueKey('org-agent-login'),
-                    style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: Colors.white),
                     onPressed: _busy ? null : _login,
                     icon: const Icon(Icons.login, size: 14),
-                    label: const Text('Fazer login', style: TextStyle(fontSize: 12)),
+                    label: const Text('Fazer login', style: TextStyle(fontSize: TextSize.label)),
                   ),
               ],
             ),
             if (_loginNote case final note?)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text(note, style: TextStyle(fontSize: 12, color: c.warn)),
+                child: Text(
+                  note,
+                  style: TextStyle(fontSize: TextSize.label, color: c.warn),
+                ),
               ),
             const SizedBox(height: 6),
-            const Muted('abre o Terminal no agy desta conta; ou rode o comando:', size: 11),
+            const Muted('abre o Terminal no agy desta conta; ou rode o comando:', size: TextSize.caption),
             const SizedBox(height: 2),
             Row(
               children: [
                 Expanded(
                   child: SelectableText(
                     status.loginCommand,
-                    style: TextStyle(fontFamily: monoFamily, fontSize: 11, color: c.textSecondary),
+                    style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.caption, color: c.textSecondary),
                   ),
                 ),
                 IconButton(
@@ -824,7 +848,7 @@ class _OrgFormState extends State<OrgForm> {
                 isDense: true,
                 isExpanded: true,
                 value: model,
-                style: TextStyle(fontSize: 13, color: c.textPrimary),
+                style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
                 items: [
                   const DropdownMenuItem<String?>(value: null, child: Text('padrão do agy')),
                   for (final m in models ?? const <AgentModel>[])
@@ -837,7 +861,10 @@ class _OrgFormState extends State<OrgForm> {
                             if (m.quota case final quota?)
                               TextSpan(
                                 text: '  ${quota.label(DateTime.now())}',
-                                style: TextStyle(fontSize: 11, color: quota.exhausted ? c.warn : c.textMuted),
+                                style: TextStyle(
+                                  fontSize: TextSize.caption,
+                                  color: quota.exhausted ? c.warn : c.textMuted,
+                                ),
                               ),
                           ],
                         ),
@@ -861,11 +888,11 @@ class _OrgFormState extends State<OrgForm> {
               child: Text(
                 'modelo ${quota.label(DateTime.now())}: as conversas livres desta org vão falhar até renovar',
                 key: const ValueKey('org-agent-model-exhausted'),
-                style: TextStyle(fontSize: 12, color: c.warn),
+                style: TextStyle(fontSize: TextSize.label, color: c.warn),
               ),
             ),
           const SizedBox(height: 6),
-          const Muted('vale só para conversas livres; /skills e o Fluxo seguem no Claude Code', size: 11),
+          const Muted('vale só para conversas livres; /skills e o Fluxo seguem no Claude Code', size: TextSize.caption),
         ],
       ],
     );
@@ -894,10 +921,13 @@ class _OrgFormState extends State<OrgForm> {
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          Mono(owner, color: c.textMuted, size: 11),
+          Mono(owner, color: c.textMuted, size: TextSize.caption),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(text, style: TextStyle(fontSize: 12, color: color)),
+            child: Text(
+              text,
+              style: TextStyle(fontSize: TextSize.label, color: color),
+            ),
           ),
         ],
       ),
@@ -910,11 +940,11 @@ class _OrgFormState extends State<OrgForm> {
       key: ValueKey('org-tracker-$key'),
       controller: controller,
       onChanged: (_) => setState(() => _error = null),
-      style: const TextStyle(fontSize: 13),
+      style: const TextStyle(fontSize: TextSize.body),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        hintStyle: TextStyle(fontSize: 13, color: context.colors.textMuted),
+        hintStyle: TextStyle(fontSize: TextSize.body, color: context.colors.textMuted),
         floatingLabelBehavior: FloatingLabelBehavior.always,
         isDense: true,
       ),
@@ -935,7 +965,7 @@ class _OrgFormState extends State<OrgForm> {
               isDense: true,
               isExpanded: true,
               value: kind,
-              style: TextStyle(fontSize: 13, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
               items: [
                 const DropdownMenuItem<TrackerKind?>(value: null, child: Text('nenhum (só kickoff manual)')),
                 for (final k in TrackerKind.values) DropdownMenuItem<TrackerKind?>(value: k, child: Text(k.label)),
@@ -976,15 +1006,15 @@ class _OrgFormState extends State<OrgForm> {
               controlAffinity: ListTileControlAffinity.leading,
               value: _releaseBase,
               onChanged: _busy ? null : (v) => setState(() => _releaseBase = v ?? false),
-              title: const Text('Branch a partir da última release/*', style: TextStyle(fontSize: 13)),
-              subtitle: const Muted('desmarcado: a branch padrão do remoto', size: 11),
+              title: const Text('Branch a partir da última release/*', style: TextStyle(fontSize: TextSize.body)),
+              subtitle: const Muted('desmarcado: a branch padrão do remoto', size: TextSize.caption),
             ),
           ),
           Muted(switch (kind) {
             TrackerKind.ado => 'PAT em ~/.claude/.ado_pat ou AZURE_DEVOPS_EXT_PAT',
             TrackerKind.jira => 'API token em ~/.claude/.jira_token ou JIRA_API_TOKEN',
             TrackerKind.linear => 'via MCP linear: autentique com /mcp',
-          }, size: 11),
+          }, size: TextSize.caption),
         ],
       ],
     );
@@ -1002,7 +1032,7 @@ class _OrgFormState extends State<OrgForm> {
             _nameError = null;
           }),
           onSubmitted: (_) => _save(),
-          style: const TextStyle(fontSize: 13),
+          style: const TextStyle(fontSize: TextSize.body),
           decoration: InputDecoration(
             labelText: 'Nome',
             hintText: 'ex.: lumen.io, pessoal, cliente-x',
@@ -1012,12 +1042,15 @@ class _OrgFormState extends State<OrgForm> {
           ),
         ),
         const SizedBox(height: 14),
-        const Muted('Pastas', size: 11),
+        const Muted('Pastas', size: TextSize.caption),
         const SizedBox(height: 6),
         if (_roots.isEmpty)
           _rootsError == null
-              ? const Muted('nenhuma pasta', size: 12)
-              : Text(_rootsError!, style: TextStyle(fontSize: 12, color: c.fail)),
+              ? const Muted('nenhuma pasta', size: TextSize.label)
+              : Text(
+                  _rootsError!,
+                  style: TextStyle(fontSize: TextSize.label, color: c.fail),
+                ),
         for (final root in _roots)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
@@ -1039,15 +1072,14 @@ class _OrgFormState extends State<OrgForm> {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: c.accent),
             onPressed: _busy ? null : _pick,
             icon: const Icon(Icons.create_new_folder_outlined, size: 16),
-            label: Text(_full ? 'trocar pasta' : 'escolher pasta', style: const TextStyle(fontSize: 12)),
+            label: Text(_full ? 'trocar pasta' : 'escolher pasta', style: const TextStyle(fontSize: TextSize.label)),
           ),
         ),
         if (widget.suggestions.isNotEmpty) ...[
           const SizedBox(height: 8),
-          const Muted('SUGESTÕES EM ~/development', size: 10),
+          const Muted('SUGESTÕES EM ~/development', size: TextSize.caption),
           const SizedBox(height: 6),
           Wrap(
             spacing: 6,
@@ -1055,7 +1087,7 @@ class _OrgFormState extends State<OrgForm> {
             children: [
               for (final s in widget.suggestions)
                 ActionChip(
-                  label: Text(normalizePath(s).split('/').last, style: const TextStyle(fontSize: 12)),
+                  label: Text(normalizePath(s).split('/').last, style: const TextStyle(fontSize: TextSize.label)),
                   tooltip: s,
                   onPressed: _busy ? null : () => _suggest(s),
                 ),
@@ -1071,11 +1103,11 @@ class _OrgFormState extends State<OrgForm> {
     final c = context.colors;
     final dirty = _dirty;
     _notifyDirty(dirty);
-    final general = _FormSection(title: 'GERAL', child: _generalSection(c));
-    final permissions = _FormSection(title: 'PERMISSÕES', child: _permissionsSection(c));
-    final agent = _FormSection(title: 'AGENTE', child: _agentSection(c));
+    final general = _FormSection(title: 'Geral', child: _generalSection(c));
+    final permissions = _FormSection(title: 'Permissões', child: _permissionsSection(c));
+    final agent = _FormSection(title: 'Agente', child: _agentSection(c));
     final budget = _FormSection(
-      title: 'ORÇAMENTO',
+      title: 'Orçamento',
       child: BudgetField(
         key: const ValueKey('org-form-budget'),
         controller: _budget,
@@ -1085,7 +1117,7 @@ class _OrgFormState extends State<OrgForm> {
       ),
     );
     final github = _FormSection(child: _githubSection(c));
-    final tracker = _FormSection(title: 'TRACKER', child: _trackerSection(c));
+    final tracker = _FormSection(title: 'Tracker', child: _trackerSection(c));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -1103,12 +1135,15 @@ class _OrgFormState extends State<OrgForm> {
                 children: [
                   Icon(_advanced ? Icons.expand_less : Icons.expand_more, size: 18, color: c.textSecondary),
                   const SizedBox(width: 6),
-                  Text('Opções avançadas', style: TextStyle(fontSize: 13, color: c.textPrimary)),
+                  Text(
+                    'Opções avançadas',
+                    style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
+                  ),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Muted(
                       'padrão: aceitar edições · Claude · conta ativa do gh · sem tracker — dá para mudar depois em Configurações',
-                      size: 11,
+                      size: TextSize.caption,
                     ),
                   ),
                 ],
@@ -1172,15 +1207,17 @@ class _OrgFormState extends State<OrgForm> {
           ),
         if (_error != null) ...[
           const SizedBox(height: 8),
-          Text(_error!, style: TextStyle(fontSize: 12, color: c.fail)),
+          Text(
+            _error!,
+            style: TextStyle(fontSize: TextSize.label, color: c.fail),
+          ),
         ],
         const SizedBox(height: 12),
         Row(
           children: [
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: Colors.white),
               onPressed: _busy || _blocked || (widget.initial != null && !dirty) ? null : _save,
-              child: Text(widget.saveLabel, style: const TextStyle(fontSize: 12)),
+              child: Text(widget.saveLabel, style: const TextStyle(fontSize: TextSize.label)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1188,12 +1225,12 @@ class _OrgFormState extends State<OrgForm> {
                 final reason? => Text(
                   reason,
                   key: const ValueKey('org-form-blocked'),
-                  style: TextStyle(fontSize: 12, color: c.fail),
+                  style: TextStyle(fontSize: TextSize.label, color: c.fail),
                 ),
                 null when dirty && widget.initial != null => Text(
                   'alterações não salvas',
                   key: const ValueKey('org-form-dirty'),
-                  style: TextStyle(fontSize: 12, color: c.warn),
+                  style: TextStyle(fontSize: TextSize.label, color: c.warn),
                 ),
                 null => const SizedBox.shrink(),
               },
@@ -1203,7 +1240,7 @@ class _OrgFormState extends State<OrgForm> {
               TextButton(
                 style: TextButton.styleFrom(foregroundColor: c.fail),
                 onPressed: _busy ? null : () => _run(remove),
-                child: const Text('Remover org', style: TextStyle(fontSize: 12)),
+                child: const Text('Remover org', style: TextStyle(fontSize: TextSize.label)),
               ),
           ],
         ),
@@ -1218,24 +1255,29 @@ class _FormSection extends StatelessWidget {
   final String? title;
   final Widget child;
 
+  // No box of its own: the org form is already a panel, and a third nested border only adds noise.
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.canvas,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: c.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (title case final title?) ...[Muted(title, size: 10), const SizedBox(height: 10)],
-          child,
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (title case final title?) ...[_SectionLabel(title), const SizedBox(height: 8)],
+        child,
+      ],
+    ),
+  );
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: TextStyle(fontSize: TextSize.label, fontWeight: FontWeight.w600, color: context.colors.textSecondary),
+  );
 }
