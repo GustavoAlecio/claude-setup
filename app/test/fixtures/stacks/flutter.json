@@ -1,7 +1,7 @@
 {
   "name": "flutter",
   "detect": ["pubspec.yaml"],
-  "detect_regex": "^\\s+sdk:\\s*['\"]?flutter['\"]?\\s*$",
+  "detect_regex": "(^\\s+|\\{\\s*)sdk:\\s*['\"]?flutter\\b",
   "source_ext": [".dart"],
   "generated_suffixes": [".g.dart", ".freezed.dart", ".gr.dart", ".mocks.dart", ".config.dart"],
   "sdk_prefix_when": [".fvmrc", ".fvm/fvm_config.json"],
