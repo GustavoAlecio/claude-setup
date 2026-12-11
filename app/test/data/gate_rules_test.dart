@@ -681,7 +681,7 @@ void main() {
 
   group('stopRules', () {
     const pr = (what: 'PR', when: 'para sempre');
-    const stuck = (what: 'Travou ou bloqueou', when: 'para sempre');
+    const stuck = (what: 'Travou, bloqueou ou pede confirmação', when: 'para sempre');
 
     test('only pr: spec, plan and tasks pass on their own in one line', () {
       expect(stopRules({'pr'}), [pr, (what: 'Spec, plano e tasks', when: 'passam sozinhos'), stuck]);
@@ -700,6 +700,15 @@ void main() {
         pr,
         (what: 'Plano', when: 'para sempre'),
         (what: 'Spec e tasks', when: 'passam sozinhos'),
+        stuck,
+      ]);
+    });
+
+    test('two listed gates stop together and the one left passes alone', () {
+      expect(stopRules({'pr', 'spec', 'plan'}), [
+        pr,
+        (what: 'Spec e plano', when: 'param sempre'),
+        (what: 'Tasks', when: 'passa sozinho'),
         stuck,
       ]);
     });

@@ -1084,7 +1084,7 @@ void main() {
       const rules = [
         ('PR', 'para sempre'),
         ('Spec, plano e tasks', 'passam sozinhos'),
-        ('Travou ou bloqueou', 'para sempre'),
+        ('Travou, bloqueou ou pede confirmação', 'para sempre'),
       ];
       for (final (i, (what, stops)) in rules.indexed) {
         final title = _in('settings-stop-$i', find.text(what));

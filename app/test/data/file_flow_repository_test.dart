@@ -15,7 +15,9 @@ const _fixtures = 'test/fixtures/workflow';
 final _stacksDir = Directory('test/fixtures/stacks').absolute.path;
 const _within = Duration(seconds: 1);
 // The Smart Flow's own script, installed apart from this repo.
-final _script = File('${(Platform.environment['SMART_FLOW'] ?? '${Platform.environment['HOME']}/.claude/smart-flow')}/bin/wf-checkpoint.sh').absolute.path;
+final _script = File(
+  '${(Platform.environment['SMART_FLOW'] ?? '${Platform.environment['HOME']}/.claude/smart-flow')}/bin/wf-checkpoint.sh',
+).absolute.path;
 
 void _copyTree(Directory from, Directory to) {
   to.createSync(recursive: true);
@@ -54,7 +56,7 @@ void main() {
     // Not resolved on purpose: /var -> /private/var on macOS must be handled by the repository.
     root = '${tmp.path}/workflow';
     _copyTree(Directory(_fixtures), Directory(root));
-    repo = FileFlowRepository(root, stacksDir: _stacksDir, checkpointScript: _script);
+    repo = FileFlowRepository(root, stacksDir: _stacksDir, checkpointScript: _script, gatesPath: '$root/gates.json');
   });
 
   tearDown(() async {
@@ -111,7 +113,9 @@ void main() {
     test('path from .dashboard.json, stack by detect in path/app, branch from git', () async {
       final repoDir = Directory('${tmp.path}/legacy-repo')..createSync();
       Directory('${repoDir.path}/app').createSync();
-      File('${repoDir.path}/app/pubspec.yaml').writeAsStringSync('name: x\ndependencies:\n  flutter:\n    sdk: flutter\n');
+      File(
+        '${repoDir.path}/app/pubspec.yaml',
+      ).writeAsStringSync('name: x\ndependencies:\n  flutter:\n    sdk: flutter\n');
       final git = await Process.run('git', ['init', '-q', '-b', 'feat/legacy-branch', repoDir.path]);
       expect(git.exitCode, 0, reason: '${git.stderr}');
       File('$root/.dashboard.json').writeAsStringSync(
@@ -130,7 +134,9 @@ void main() {
     test('flutter wins over dart-package for a Flutter pubspec; a pure Dart one stays dart-package', () async {
       final stacks = Directory('${tmp.path}/stacks-both')..createSync();
       File('$_stacksDir/flutter.json').copySync('${stacks.path}/flutter.json');
-      File('${stacks.path}/dart-package.json').writeAsStringSync('{"name": "dart-package", "detect": ["pubspec.yaml"]}');
+      File(
+        '${stacks.path}/dart-package.json',
+      ).writeAsStringSync('{"name": "dart-package", "detect": ["pubspec.yaml"]}');
       final app = Directory('${tmp.path}/flutter-app')..createSync();
       File('${app.path}/pubspec.yaml').writeAsStringSync('name: a\ndependencies:\n  flutter:\n    sdk: flutter\n');
       final pkg = Directory('${tmp.path}/dart-pkg')..createSync();

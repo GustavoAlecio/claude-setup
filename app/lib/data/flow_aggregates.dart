@@ -984,6 +984,6 @@ List<({String what, String when})> stopRules(Set<String> required) {
     (what: 'PR', when: 'para sempre'),
     if (stop.isNotEmpty) (what: join(stop), when: stop.length == 1 ? 'para sempre' : 'param sempre'),
     if (pass.isNotEmpty) (what: join(pass), when: pass.length == 1 ? 'passa sozinho' : 'passam sozinhos'),
-    (what: 'Travou ou bloqueou', when: 'para sempre'),
+    (what: 'Travou, bloqueou ou pede confirmação', when: 'para sempre'),
   ];
 }
