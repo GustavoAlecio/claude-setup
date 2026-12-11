@@ -266,7 +266,7 @@ void main() {
 
     testWidgets('empty project shows "nenhum documento" next to the nav', (tester) async {
       await _open(tester, '/p/demo-app/artifacts', docs: MockDocsRepository.empty());
-      final empty = find.text('nenhum documento');
+      final empty = find.text('Nenhum documento');
       expect(empty, findsOneWidget);
       expect(_item('adrs'), findsOneWidget);
       expect(find.text('Deste ciclo'), findsNothing);
@@ -402,7 +402,7 @@ void main() {
 
     testWidgets('no reviews shows the empty state', (tester) async {
       await _open(tester, '/p/demo-app/reviews', docs: MockDocsRepository.empty());
-      expect(find.text('nenhum review; rode /review em um PR'), findsOneWidget);
+      expect(find.text('Nenhum review'), findsOneWidget);
       expect(find.byKey(const ValueKey('reviews-back')), findsOneWidget);
     });
 

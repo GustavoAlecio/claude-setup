@@ -11,6 +11,7 @@ import '../../data/session_models.dart';
 import '../sessions/session_labels.dart';
 import '../sessions/session_view.dart';
 import 'stage_timeline.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Sessão do projeto rodando uma skill do pipeline; vem das sessões, não do relatório.
 class StageBanner extends StatelessWidget {
@@ -41,13 +42,16 @@ class StageBanner extends StatelessWidget {
               '${_isSupport(session.command) ? 'Sessão de apoio' : 'Etapa'} em andamento: '
               '${session.command} (${sessionStatusLabel(session)})',
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
             ),
           ),
           if (showOpenLink)
             TextButton(
               onPressed: () => context.go('/p/${session.project}/sessions/${session.id}'),
-              child: Text('abrir sessão', style: TextStyle(color: c.running, fontSize: 12)),
+              child: Text(
+                'abrir sessão',
+                style: TextStyle(color: c.running, fontSize: TextSize.label),
+              ),
             ),
         ],
       ),
@@ -90,14 +94,13 @@ class CycleSteps extends StatelessWidget {
             Expanded(
               child: Text(
                 'Etapa ${steps.position} de ${steps.total}',
-                style: TextStyle(fontSize: 12, color: c.textSecondary),
+                style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
               ),
             ),
             TextButton(
               key: const ValueKey('cycle-steps-toggle'),
-              style: TextButton.styleFrom(foregroundColor: c.accent),
               onPressed: onToggle,
-              child: Text(open ? 'ocultar etapas' : 'ver etapas', style: const TextStyle(fontSize: 12)),
+              child: Text(open ? 'ocultar etapas' : 'ver etapas', style: const TextStyle(fontSize: TextSize.label)),
             ),
           ],
         ),
@@ -106,7 +109,10 @@ class CycleSteps extends StatelessWidget {
             for (final s in Stage.values) ...[
               if (s != Stage.values.first) const SizedBox(width: 4),
               Expanded(child: segment(s)),
-              if (s == current) ...[const SizedBox(width: 6), Mono(s.label, size: 11, color: c.textPrimary)],
+              if (s == current) ...[
+                const SizedBox(width: 6),
+                Mono(s.label, size: TextSize.caption, color: c.textPrimary),
+              ],
             ],
           ],
         ),
@@ -140,29 +146,28 @@ class CycleNowCard extends StatelessWidget {
         children: [
           Text(
             now.eyebrow,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: needsYou ? c.warn : c.textSecondary),
+            style: TextStyle(
+              fontSize: TextSize.label,
+              fontWeight: FontWeight.w600,
+              color: needsYou ? c.warn : c.textSecondary,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             now.title,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.textPrimary),
+            style: TextStyle(fontSize: TextSize.heading, fontWeight: FontWeight.w600, color: c.textPrimary),
           ),
           const SizedBox(height: 6),
           Text(
             now.detail,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 14, color: c.textSecondary),
+            style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
           ),
           if (action != null) ...[
             const SizedBox(height: 16),
             if (needsYou)
-              FilledButton(
-                key: const ValueKey('cycle-now-action'),
-                style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: Colors.white),
-                onPressed: onAction,
-                child: Text(action),
-              )
+              FilledButton(key: const ValueKey('cycle-now-action'), onPressed: onAction, child: Text(action))
             else
               OutlinedButton(
                 key: const ValueKey('cycle-now-action'),
@@ -203,7 +208,7 @@ class CycleTaskList extends StatelessWidget {
             children: [
               Text(
                 'Tasks',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.textPrimary),
+                style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textPrimary),
               ),
               const SizedBox(width: 10),
               Muted('$done de ${lines.length} prontas'),
@@ -240,13 +245,13 @@ class CycleTaskList extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: TextSize.body,
                   fontWeight: line.state == TaskLineState.running ? FontWeight.w600 : FontWeight.w400,
                   color: c.textPrimary,
                 ),
               ),
             ),
-            if (line.note.isNotEmpty) ...[const SizedBox(width: 10), Muted(line.note, size: 11)],
+            if (line.note.isNotEmpty) ...[const SizedBox(width: 10), Muted(line.note, size: TextSize.caption)],
           ],
         ),
       ),
@@ -283,7 +288,7 @@ class PassedGates extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Muted('Passou sem você', size: 11),
+          const Muted('Passou sem você', size: TextSize.caption),
           const SizedBox(height: 4),
           for (final s in stages)
             Row(
@@ -297,12 +302,15 @@ class PassedGates extends StatelessWidget {
                   child: Text(
                     s.gate!.summary,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
                   ),
                 ),
                 TextButton(
                   onPressed: () => context.go(gateLocation(project, s.gate!.name)),
-                  child: Text('ver', style: TextStyle(color: c.accent, fontSize: 12)),
+                  child: Text(
+                    'ver',
+                    style: TextStyle(color: c.accent, fontSize: TextSize.label),
+                  ),
                 ),
               ],
             ),
@@ -365,7 +373,7 @@ class _VerifyRound extends StatelessWidget {
               VerdictBadge(round.status),
               if (round.reason case final reason?) ...[
                 const SizedBox(width: 10),
-                Flexible(child: Mono(reason, size: 11)),
+                Flexible(child: Mono(reason, size: TextSize.caption)),
               ],
             ],
           ),
@@ -392,9 +400,12 @@ class _VerifyRound extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Mono(findingLocation(f.file, f.line, projectPath), size: 11),
+                        Mono(findingLocation(f.file, f.line, projectPath), size: TextSize.caption),
                         const SizedBox(height: 2),
-                        Text(f.message, style: TextStyle(fontSize: 12, color: c.textSecondary)),
+                        Text(
+                          f.message,
+                          style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+                        ),
                       ],
                     ),
                   ),
@@ -408,9 +419,16 @@ class _VerifyRound extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(
                   children: [
-                    SizedBox(width: 36, child: Mono(t.id, color: c.textPrimary, size: 11)),
+                    SizedBox(
+                      width: 36,
+                      child: Mono(t.id, color: c.textPrimary, size: TextSize.caption),
+                    ),
                     Expanded(
-                      child: Text(t.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                      child: Text(
+                        t.title,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: TextSize.label),
+                      ),
                     ),
                     VerdictBadge(t.status),
                   ],
@@ -469,7 +487,7 @@ class _DecisionsPanelState extends State<DecisionsPanel> {
 
   Widget _filter(BuildContext context, String? value, String label, bool selected) => ChoiceChip(
     key: ValueKey('decision-filter-${value ?? '*'}'),
-    label: Text(label, style: const TextStyle(fontSize: 11)),
+    label: Text(label, style: const TextStyle(fontSize: TextSize.caption)),
     selected: selected,
     showCheckmark: false,
     visualDensity: VisualDensity.compact,

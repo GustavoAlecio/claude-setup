@@ -15,7 +15,6 @@ import '../../core/widgets/model_menu.dart';
 import '../../core/widgets/permission_mode.dart';
 import '../../core/widgets/primitives.dart';
 import '../../data/docs_repository.dart';
-import '../../data/models.dart';
 import '../../data/orgs.dart';
 import '../../data/session_models.dart';
 import '../../data/session_reducer.dart';
@@ -53,7 +52,7 @@ const _interruptible = {SessionStatus.starting, SessionStatus.running, SessionSt
 typedef RequestOverride = Widget? Function(SessionDetail detail, QuestionRequest request);
 
 /// One session's detail: header (status, mode, Interromper), the feed with answerable cards, and the composer.
-/// Shared by Sessões and the Fluxo side panel; owns the session's stream.
+/// Shared by Conversas and the Fluxo side panel; owns the session's stream.
 class SessionPanel extends StatelessWidget {
   const SessionPanel({super.key, required this.session, this.requestOverride});
 
@@ -306,14 +305,14 @@ class _WorkHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            Icon(open ? Icons.expand_more : Icons.chevron_right, size: 16, color: color),
+            DisclosureChevron(open: open, size: 16, color: color),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 workLine(block.steps, block.seconds, errors: block.errors),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5, color: color),
+                style: TextStyle(fontSize: TextSize.body, color: color),
               ),
             ),
           ],
@@ -346,7 +345,7 @@ class _Header extends StatelessWidget {
         s.command,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontFamily: monoFamily, fontSize: 13, color: c.textPrimary),
+        style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.body, color: c.textPrimary),
       ),
     );
     final details = <Widget>[
@@ -384,7 +383,7 @@ class _Header extends StatelessWidget {
       key: const ValueKey('session-title'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary),
+      style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600, color: c.textPrimary),
     );
     final meta = Text(
       [
@@ -395,7 +394,7 @@ class _Header extends StatelessWidget {
       key: const ValueKey('session-meta'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: 12, color: c.textSecondary),
+      style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
     );
     final aside = s.canAskAside
         ? IconButton(
@@ -410,11 +409,10 @@ class _Header extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               foregroundColor: c.fail,
               side: BorderSide(color: c.fail.withValues(alpha: 0.5)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             ),
             onPressed: () => sessionAction(context, () => sessions.interrupt(s.id)),
             icon: const Icon(Icons.stop_rounded, size: 16),
-            label: const Text('Interromper', style: TextStyle(fontSize: 12)),
+            label: const Text('Interromper', style: TextStyle(fontSize: TextSize.label)),
           )
         : null;
     return Container(
@@ -522,7 +520,7 @@ class _AsideDialogState extends State<_AsideDialog> {
         children: [
           const Muted(
             'Abre uma conversa que vê tudo o que esta sessão fez, só lê, e não entra no contexto dela.',
-            size: 12.5,
+            size: TextSize.body,
           ),
           const SizedBox(height: 12),
           CallbackShortcuts(
@@ -575,14 +573,14 @@ class _AsideBanner extends StatelessWidget {
                   : 'Pergunta à parte de “${parent.title}”: vê o que ela fez e não entra no contexto dela.',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: c.textSecondary),
+              style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
             ),
           ),
           if (parent != null)
             TextButton(
               key: const ValueKey('aside-back'),
               onPressed: () => GoRouter.of(context).go(sessionLocation(parent)),
-              child: const Text('Ver a original', style: TextStyle(fontSize: 12)),
+              child: const Text('Ver a original', style: TextStyle(fontSize: TextSize.label)),
             ),
         ],
       ),
@@ -667,7 +665,6 @@ class _FeedState extends State<_Feed> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Stack(
       children: [
         Positioned.fill(
@@ -686,14 +683,9 @@ class _FeedState extends State<_Feed> {
             child: Center(
               child: FilledButton(
                 key: const ValueKey('session-new-messages'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.accent,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                  visualDensity: VisualDensity.compact,
-                ),
+                style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
                 onPressed: _jumpToEnd,
-                child: const Text('↓ novas mensagens', style: TextStyle(fontSize: 12)),
+                child: const Text('↓ novas mensagens', style: TextStyle(fontSize: TextSize.label)),
               ),
             ),
           ),
@@ -767,13 +759,13 @@ class _Directories extends StatelessWidget {
       key: const ValueKey('session-directories'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Muted('DIRETÓRIOS', size: 10),
+        const Muted('DIRETÓRIOS', size: TextSize.caption),
         const SizedBox(height: 6),
-        if (session.cwd case final cwd?) Mono(cwd, color: c.textPrimary, size: 12),
+        if (session.cwd case final cwd?) Mono(cwd, color: c.textPrimary, size: TextSize.label),
         for (final dir in session.additionalDirectories)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Mono(dir, color: c.textSecondary, size: 12),
+            child: Mono(dir, color: c.textSecondary, size: TextSize.label),
           ),
       ],
     );
@@ -810,18 +802,13 @@ class _DetachedBanner extends StatelessWidget {
                         'ela aberta, o app segue num ramo novo e o terminal não vê o que for feito aqui.'
                   : 'O processo desta sessão terminou com o app. Retomar reanexa com o histórico completo; '
                         'uma permissão que estava pendente é refeita pelo modelo.',
-              style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+              style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
             ),
           ),
           if (resumable)
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: c.accent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-              ),
               onPressed: onResume,
-              child: const Text('Retomar', style: TextStyle(fontSize: 12)),
+              child: const Text('Retomar', style: TextStyle(fontSize: TextSize.label)),
             ),
         ],
       ),
@@ -927,7 +914,7 @@ class _ComposerState extends State<_Composer> with ImageAttachments<_Composer> {
                         },
                         minLines: 1,
                         maxLines: 5,
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: TextSize.body),
                         decoration: InputDecoration(
                           isDense: true,
                           hintText: widget.waiting
@@ -935,10 +922,10 @@ class _ComposerState extends State<_Composer> with ImageAttachments<_Composer> {
                               : enabled
                               ? 'Responder à sessão…  (⌘↵ envia · ⌘V cola imagem)'
                               : 'Sessão encerrada',
-                          hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                          hintStyle: TextStyle(color: c.textMuted, fontSize: TextSize.body),
                           errorText: _blocked,
                           errorMaxLines: 3,
-                          errorStyle: TextStyle(color: c.fail, fontSize: 12),
+                          errorStyle: TextStyle(color: c.fail, fontSize: TextSize.label),
                           filled: true,
                           fillColor: c.surface,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -973,7 +960,7 @@ class _ComposerState extends State<_Composer> with ImageAttachments<_Composer> {
 }
 
 Color _modelColor(AppColors c, String model) {
-  final tier = Tier.values.where((t) => model.contains(t.name)).firstOrNull;
+  final tier = tierOfModel(model);
   return tier == null ? c.idle : c.tier(tier);
 }
 
@@ -1001,7 +988,7 @@ class _FailureActions extends StatelessWidget {
           ),
           onPressed: () => sessionAction(context, () => sessions.send(s.id, 'Continue de onde parou.')),
           icon: const Icon(Icons.refresh, size: 15),
-          label: const Text('Tentar de novo', style: TextStyle(fontSize: 12)),
+          label: const Text('Tentar de novo', style: TextStyle(fontSize: TextSize.label)),
         ),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 220),

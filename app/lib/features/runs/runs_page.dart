@@ -11,6 +11,7 @@ import '../../data/flow_repository.dart';
 import '../../data/models.dart';
 import 'cycle_tasks.dart';
 import 'diagnosis_panel.dart';
+import '../../core/theme/app_theme.dart';
 
 class RunsPage extends StatelessWidget {
   const RunsPage({super.key, required this.projectName});
@@ -48,7 +49,7 @@ class _RunsBody extends StatelessWidget {
           cycle == null
               ? 'As execuções aparecem a partir do /implement.'
               : 'As execuções aparecem a partir do /implement.\nEtapa atual: ${cycle.stage.label}',
-          size: 13,
+          size: TextSize.body,
         ),
       );
     }
@@ -147,11 +148,7 @@ class _RunsViewState extends State<_RunsView> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 2, right: 8),
-                    child: Icon(
-                      expanded ? Icons.expand_more : Icons.chevron_right,
-                      size: 18,
-                      color: context.colors.textMuted,
-                    ),
+                    child: DisclosureChevron(open: expanded, size: 18),
                   ),
                   Expanded(child: _RunHeader(run: run)),
                 ],
@@ -174,7 +171,7 @@ class _RunsViewState extends State<_RunsView> {
 
   List<Widget> _tableItems(BuildContext context, List<Widget> rows, {bool attached = false}) {
     final c = context.colors;
-    const header = TextStyle(fontSize: 11, fontWeight: FontWeight.w500);
+    const header = TextStyle(fontSize: TextSize.caption, fontWeight: FontWeight.w500);
     return [
       _Band(
         first: !attached,
@@ -260,11 +257,11 @@ class _RunHeader extends StatelessWidget {
     final attempts = run.tasks.fold(0, (s, t) => s + t.attempts.length);
     final header = Row(
       children: [
-        Text('smart-${run.kind}', style: Theme.of(context).textTheme.titleLarge),
+        Text('smart-${run.kind}', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(width: 12),
         VerdictBadge(run.status),
         const SizedBox(width: 12),
-        Mono(run.id, color: c.textMuted, size: 11),
+        Mono(run.id, color: c.textMuted, size: TextSize.caption),
         const SizedBox(width: 16),
         Expanded(
           child: Align(
@@ -288,7 +285,7 @@ class _RunHeader extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Mono(g.gate, color: c.textSecondary, size: 11),
+                  Mono(g.gate, color: c.textSecondary, size: TextSize.caption),
                   const SizedBox(width: 6),
                   VerdictBadge(g.verdict),
                 ],
@@ -331,7 +328,11 @@ class _TaskRow extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Text(task.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+              child: Text(
+                task.title,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: TextSize.body),
+              ),
             ),
             SizedBox(
               width: 150,
@@ -355,7 +356,10 @@ class _TaskRow extends StatelessWidget {
                 ],
               ),
             ),
-            SizedBox(width: 70, child: Mono(task.attempts.isEmpty ? '—' : formatTokens(task.tokensOut), size: 11)),
+            SizedBox(
+              width: 70,
+              child: Mono(task.attempts.isEmpty ? '—' : formatTokens(task.tokensOut), size: TextSize.caption),
+            ),
             SizedBox(
               width: 100,
               child: Align(alignment: Alignment.centerLeft, child: VerdictBadge(task.status)),
@@ -384,12 +388,12 @@ class _Legend extends StatelessWidget {
         const Expanded(
           child: Muted(
             'cada coluna é uma tentativa · anel vermelho = reprovou · degrau = desfez e subiu para um modelo maior',
-            size: 11,
+            size: TextSize.caption,
           ),
         ),
         Icon(Icons.bolt, size: 13, color: c.warn),
         const SizedBox(width: 4),
-        const Muted('risco alto', size: 11),
+        const Muted('risco alto', size: TextSize.caption),
       ],
     );
   }

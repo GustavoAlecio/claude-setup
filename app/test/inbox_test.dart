@@ -364,7 +364,7 @@ void main() {
   testWidgets('empty inbox shows the empty state and no badge', (tester) async {
     await _open(tester, MockGitHubRepository());
 
-    expect(find.text('nenhum PR esperando sua revisão'), findsOneWidget);
+    expect(find.text('Nenhum PR esperando sua revisão'), findsOneWidget);
     expect(find.byKey(_badge), findsNothing);
   });
 

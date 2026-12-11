@@ -1,17 +1,20 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { loadWorkflow as load } from '../engine/workflow-runner.mjs'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
+// Tests stub G0 and rollback by label like any agent; this turns those stubs into what exec() returns.
+export function execVia(agent, cmds = {}) {
+  return async (cmd, o) => {
+    cmds[o.label] = cmd
+    if (o.label.startsWith('event')) return { code: 0, stdout: '', stderr: '' }
+    const out = await agent(cmd, o)
+    if (out == null) return { code: 1, stdout: '', stderr: 'stub' }
+    if ('ok' in out) return { code: out.ok ? 0 : 1, stdout: out.output, stderr: '' }
+    return { code: 0, stdout: JSON.stringify(out), stderr: '' }
+  }
+}
 
 export function loadWorkflow(name) {
-  const src = readFileSync(join(root, 'workflows', `${name}.js`), 'utf8').replace('export const meta', 'const meta')
-  const fn = new AsyncFunction('args', 'budget', 'agent', 'parallel', 'pipeline', 'log', 'phase', 'workflow', src)
-  return ({ args, agent, workflow = async () => null, budget = { spent: () => 0, total: null, remaining: () => Infinity } }) => {
-    const parallel = thunks => Promise.all(thunks.map(t => t().catch(() => null)))
-    return fn(args, budget, agent, parallel, null, () => {}, () => {}, workflow)
-  }
+  const run = load(name)
+  return ({ exec, ...rest }) => run({ ...rest, exec: exec || execVia(rest.agent) })
 }
 
 export const STACK = {

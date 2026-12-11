@@ -13,7 +13,7 @@ class InlineMarkdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final base = style ?? TextStyle(fontSize: 13, height: 1.5, color: c.textPrimary);
+    final base = style ?? TextStyle(fontSize: TextSize.body, height: 1.5, color: c.textPrimary);
     final lines = source.split('\n');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,7 +59,7 @@ class InlineMarkdown extends StatelessWidget {
                   decoration: BoxDecoration(color: c.elevated, borderRadius: BorderRadius.circular(4)),
                   child: Text(
                     t.substring(1, t.length - 1),
-                    style: TextStyle(fontFamily: monoFamily, fontSize: 12, color: c.accent),
+                    style: TextStyle(fontFamily: monoFamily, fontSize: TextSize.label, color: c.accent),
                   ),
                 ),
               ),

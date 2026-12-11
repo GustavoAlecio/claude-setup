@@ -8,6 +8,7 @@ import '../../data/metrics_parser.dart';
 import '../../data/metrics_repository.dart';
 import '../../data/models.dart';
 import 'cycle_report_dialog.dart';
+import '../../core/theme/app_theme.dart';
 
 /// "Último ciclo: feature — ver relatório (PR #n)" from the newest archived cycle that has a report;
 /// nothing without one.
@@ -56,20 +57,16 @@ class _LastCycleLineState extends State<LastCycleLine> {
           child: Text(
             'Último ciclo: ${cycle.feature} — ',
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, color: c.textMuted),
+            style: TextStyle(fontSize: TextSize.body, color: c.textMuted),
           ),
         ),
         TextButton(
           key: const ValueKey('last-cycle-open'),
-          style: TextButton.styleFrom(
-            foregroundColor: c.accent,
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-          ),
+          style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero),
           onPressed: () => showCycleReport(context, cycle),
           child: Text(
             number == null ? 'ver relatório' : 'ver relatório (PR #$number)',
-            style: const TextStyle(fontSize: 12.5),
+            style: const TextStyle(fontSize: TextSize.body),
           ),
         ),
       ],

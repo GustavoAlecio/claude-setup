@@ -258,11 +258,11 @@ class _ReviewsPageState extends State<ReviewsPage> with RefreshLoop<ReviewsPage>
   }
 
   Widget _body(BuildContext context) {
-    if (refreshFailed) return const Center(child: Muted('não foi possível ler os reviews', size: 13));
+    if (refreshFailed) return const EmptyState('Não foi possível ler os reviews', error: true);
     final listing = _listing;
     if (listing == null) return const SizedBox.shrink();
     if (listing.reviews.isEmpty) {
-      return const Center(child: Muted('nenhum review; rode /review em um PR', size: 13));
+      return const EmptyState('Nenhum review', hint: 'Rode /review em um PR.');
     }
     final review = _review;
     final shown = review != null && review.entry.number == widget.pr ? review : null;
@@ -368,12 +368,16 @@ class _Header extends StatelessWidget {
     final head = meta?.headRefName;
     final base = meta?.baseRefName;
     final details = [
-      if (meta?.author case final author?) Text('@$author', style: TextStyle(fontSize: 12, color: c.textSecondary)),
+      if (meta?.author case final author?)
+        Text(
+          '@$author',
+          style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+        ),
       if (head != null && base != null) Mono('$head → $base'),
       if (stats != null) ...[
         Text(
           '${stats.files} arquivos${stats.partial ? ' (parcial)' : ''}',
-          style: TextStyle(fontSize: 12, color: c.textSecondary),
+          style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
         ),
         Mono('+${stats.additions}', color: c.pass),
         Mono('−${stats.deletions}', color: c.fail),
@@ -390,7 +394,12 @@ class _Header extends StatelessWidget {
             children: [
               Text(
                 review.entry.id,
-                style: TextStyle(fontFamily: monoFamily, fontSize: 13, fontWeight: FontWeight.w600, color: c.textMuted),
+                style: TextStyle(
+                  fontFamily: monoFamily,
+                  fontSize: TextSize.body,
+                  fontWeight: FontWeight.w600,
+                  color: c.textMuted,
+                ),
               ),
               if (meta?.title case final title?) ...[
                 const SizedBox(width: 10),
@@ -399,7 +408,7 @@ class _Header extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -409,7 +418,7 @@ class _Header extends StatelessWidget {
             const SizedBox(height: 8),
             Wrap(spacing: 12, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: details),
           ],
-          if (issues.isNotEmpty) ...[const SizedBox(height: 6), Muted(issues.join(' · '), size: 11)],
+          if (issues.isNotEmpty) ...[const SizedBox(height: 6), Muted(issues.join(' · '), size: TextSize.caption)],
           const SizedBox(height: 10),
           Tooltip(
             message: canAct ? '' : 'repositório fora das suas orgs: adicione a pasta em Configurações para agir aqui',
@@ -419,19 +428,21 @@ class _Header extends StatelessWidget {
                   key: const ValueKey('review-approve'),
                   onPressed: canAct && !busy ? onApprove : null,
                   icon: const Icon(Icons.check, size: 15),
-                  label: const Text('Aprovar rascunho', style: TextStyle(fontSize: 12)),
+                  label: const Text('Aprovar rascunho', style: TextStyle(fontSize: TextSize.label)),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   key: const ValueKey('review-publish'),
-                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: Colors.white),
                   onPressed: canAct && !busy ? onPublish : null,
                   icon: const Icon(Icons.send, size: 14),
-                  label: const Text('Publicar no GitHub', style: TextStyle(fontSize: 12)),
+                  label: const Text('Publicar no GitHub', style: TextStyle(fontSize: TextSize.label)),
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
-                  child: Muted('aprovar marca o rascunho como pronto; publicar envia os comentários ao PR', size: 11),
+                  child: Muted(
+                    'aprovar marca o rascunho como pronto; publicar envia os comentários ao PR',
+                    size: TextSize.caption,
+                  ),
                 ),
               ],
             ),
@@ -439,7 +450,10 @@ class _Header extends StatelessWidget {
           if (error case final error?)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+              child: Text(
+                error,
+                style: TextStyle(fontSize: TextSize.label, color: c.fail),
+              ),
             ),
         ],
       ),
@@ -481,7 +495,7 @@ class _ReviewList extends StatelessWidget {
                       r.id,
                       style: TextStyle(
                         fontFamily: monoFamily,
-                        fontSize: 12.5,
+                        fontSize: TextSize.body,
                         fontWeight: r.number == selected ? FontWeight.w600 : FontWeight.w400,
                         color: r.number == selected ? c.textPrimary : c.textSecondary,
                       ),

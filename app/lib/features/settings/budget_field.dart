@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 
 /// `12,5` or `12.5` → 12.5; blank → `null` (no budget, or inherit); anything else → `double.nan`, an input error.
 double? parseBudgetInput(String text) {
@@ -29,18 +30,21 @@ class BudgetField extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      style: const TextStyle(fontSize: 13),
+      style: const TextStyle(fontSize: TextSize.body),
       decoration: InputDecoration(
         isDense: true,
         labelText: label,
         floatingLabelBehavior: FloatingLabelBehavior.always,
         prefixIcon: Padding(
           padding: const EdgeInsets.only(right: 6),
-          child: Text('US\$', style: TextStyle(fontSize: 13, color: c.textSecondary)),
+          child: Text(
+            'US\$',
+            style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+          ),
         ),
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         hintText: hint,
-        hintStyle: TextStyle(color: c.textMuted, fontSize: 12.5),
+        hintStyle: TextStyle(color: c.textMuted, fontSize: TextSize.body),
         errorText: invalid ? 'use um valor positivo, ex.: 15 ou 7,50' : null,
       ),
     );

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../data/session_models.dart';
 import '../platform/clipboard_image.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Same caps as the engine: up to 6 images of up to 5 MB (Claude's per-image limit).
 const kMaxImages = 6;
@@ -147,7 +148,10 @@ mixin ImageAttachments<T extends StatefulWidget> on State<T> {
         if (error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text(error, style: TextStyle(fontSize: 12, color: c.warn)),
+            child: Text(
+              error,
+              style: TextStyle(fontSize: TextSize.label, color: c.warn),
+            ),
           ),
       ],
     );

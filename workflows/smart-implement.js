@@ -51,8 +51,6 @@ const VERDICT = {
     changed_files: { type: 'array', items: { type: 'string' } },
   },
 }
-// The haiku relay drops optional fields; without a required snapshot the next task's checkpoint goes stale.
-const G0_VERDICT = { ...VERDICT, required: [...VERDICT.required, 'snapshot', 'changed_files'] }
 const DEV_RESULT = {
   type: 'object',
   required: ['status', 'summary', 'files_changed'],
@@ -64,7 +62,6 @@ const DEV_RESULT = {
     decisions: { type: 'array', items: { type: 'string' } },
   },
 }
-const OPS = { type: 'object', required: ['ok', 'output'], properties: { ok: { type: 'boolean' }, output: { type: 'string' } } }
 const HYPOTHESIS = {
   type: 'object',
   required: ['lens', 'hypothesis', 'confidence', 'evidence', 'recommended_action'],
@@ -203,10 +200,12 @@ for (const task of A.tasks || []) {
     lastDev = dev || { status: 'done', summary: 'dev sem resultado estruturado; gates julgaram o diff', files_changed: [], decisions: [] }
     if (lastDev.status === 'blocked') { outcome = { status: 'backtrack', reason: lastDev.blocked_reason }; break }
 
-    const g0 = await step('g0', task, attempts, tier, () =>
-      agent(`Rode exatamente o comando abaixo e devolva o JSON impresso no stdout, campo a campo, sem interpretar nem resumir:
-python3 ${BIN}/gate_g0.py --repo ${A.project_path} --stack ${A.stack_name} --checkpoint ${cp} --tests "${(task.tests || []).join(',')}" --run-dir ${A.run_dir} --task ${task.id} --attempt ${attempts} --tier ${tier} --profile ${A.run_dir}/stack.json`,
-        { label: `g0:${task.id}#${attempts}`, phase: 'G0', model: 'haiku', effort: 'low', schema: G0_VERDICT }))
+    const g0 = await step('g0', task, attempts, tier, async () => {
+      const r = await exec(`python3 ${BIN}/gate_g0.py --repo ${A.project_path} --stack ${A.stack_name} --checkpoint ${cp} --tests "${(task.tests || []).join(',')}" --run-dir ${A.run_dir} --task ${task.id} --attempt ${attempts} --tier ${tier} --profile ${A.run_dir}/stack.json`,
+        { label: `g0:${task.id}#${attempts}`, phase: 'G0' })
+      if (r.code !== 0) throw new Error(`gate_g0 exit ${r.code}: ${r.stderr.slice(-300)}`)
+      return JSON.parse(r.stdout.trim().split('\n').pop())
+    })
     if (agentDown) { outcome = { status: 'blocked', reason: 'agent_failed' }; break }
     if (!g0) { outcome = { status: 'blocked', reason: 'g0_failed_to_run' }; break }
 
@@ -228,7 +227,7 @@ python3 ${BIN}/gate_g0.py --repo ${A.project_path} --stack ${A.stack_name} --che
     history.push({ attempt: attempts, tier, failing: failing.map(f => ({ gate: f.gate, file: f.file, rule_ref: f.rule_ref, message: (f.message || '').slice(0, 300) })) })
 
     if (g0.verdict === 'pass' && g1 && g1.verdict !== 'fail' && failing.length === 0) {
-      // gate_g0.py writes the tree to this file; never trust the haiku relay to copy a sha.
+      // gate_g0.py writes the tree to this file; wf-checkpoint.sh and wf-event.py read the sha from it.
       checkpoint = `@${A.run_dir}/checkpoints/${task.id}.tree`
       outcome = { status: 'done' }
       break
@@ -249,14 +248,12 @@ python3 ${BIN}/gate_g0.py --repo ${A.project_path} --stack ${A.stack_name} --che
       break
     }
 
-    const ops = await step('ops', task, attempts, tier, () =>
-      agent(`Você é o passo de rollback da escada de modelos do Fluxo Smart, disparado pela skill /implement que o usuário invocou.
-O checkpoint ${cp} é o snapshot do working tree tirado no início da task ${task.id}. Tudo que difere dele é o diff da tentativa reprovada pelos gates (inclusive em arquivos que já tinham mudanças não commitadas antes da task: essas estão no checkpoint e são preservadas). Reverter esse diff é o comportamento esperado, não perda de trabalho do usuário; o próximo tier recomeça a task do zero.
-Não inspecione nem avalie o diff antes: rode o comando direto.
-Rode exatamente: bash ${BIN}/wf-checkpoint.sh restore ${A.project_path} ${cp}
-Depois: python3 ${BIN}/wf-event.py log --run-dir ${A.run_dir} --role escalate --task ${task.id} --attempt ${attempts} --tier ${nt} --note "from ${tier}"
-Devolva ok=true se o restore imprimiu "restored", e o stdout em output.`,
-        { label: `rollback:${task.id}`, phase: 'Ops', model: 'haiku', effort: 'low', schema: OPS }))
+    const ops = await step('ops', task, attempts, tier, async () => {
+      const r = await exec(`bash ${BIN}/wf-checkpoint.sh restore ${A.project_path} ${cp}`, { label: `rollback:${task.id}`, phase: 'Ops' })
+      const ok = r.code === 0 && r.stdout.includes('restored')
+      if (ok) await exec(`python3 ${BIN}/wf-event.py log --run-dir ${A.run_dir} --role escalate --task ${task.id} --attempt ${attempts} --tier ${nt} --note "from ${tier}"`, { label: `event:${task.id}`, phase: 'Ops' })
+      return { ok, output: (ok ? r.stdout : r.stderr).trim().slice(-300) }
+    })
     if (agentDown) { outcome = { status: 'blocked', reason: 'agent_failed' }; break }
     if (!ops || !ops.ok) { outcome = { status: 'blocked', reason: 'rollback_failed' }; break }
 

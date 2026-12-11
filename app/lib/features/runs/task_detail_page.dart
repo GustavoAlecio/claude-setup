@@ -13,6 +13,7 @@ import '../../data/flow_aggregates.dart';
 import '../../data/flow_repository.dart';
 import '../../data/models.dart';
 import 'diagnosis_panel.dart';
+import '../../core/theme/app_theme.dart';
 
 class TaskDetailPage extends StatelessWidget {
   const TaskDetailPage({
@@ -46,7 +47,7 @@ class TaskDetailPage extends StatelessWidget {
           if (snapshot.connectionState == ConnectionState.waiting) return const SizedBox.shrink();
           final run = snapshot.data;
           final task = run?.tasks.where((t) => t.id == taskId).firstOrNull;
-          if (run == null || task == null) return const Center(child: Muted('Task não encontrada.'));
+          if (run == null || task == null) return const EmptyState('Task não encontrada');
           return _TaskView(
             // The page is also reused across tasks of one run: open sections must not leak into the next task.
             key: ValueKey('$runId/$taskId'),
@@ -108,21 +109,21 @@ class _TaskView extends StatelessWidget {
                   onPressed: () => context.go(fromRuns ? runs : '/p/$projectName/flow'),
                   style: TextButton.styleFrom(foregroundColor: c.textSecondary),
                   icon: const Icon(Icons.arrow_back, size: 16),
-                  label: Text(fromRuns ? 'Execuções' : 'Ciclo', style: const TextStyle(fontSize: 12.5)),
+                  label: Text(fromRuns ? 'Execuções' : 'Ciclo', style: const TextStyle(fontSize: TextSize.body)),
                 ),
               ),
               const SizedBox(height: 12),
-              Mono(task.id, color: c.textMuted, size: 13),
+              Mono(task.id, color: c.textMuted, size: TextSize.body),
               const SizedBox(height: 4),
               Text(
                 task.title,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.textPrimary),
+                style: TextStyle(fontSize: TextSize.heading, fontWeight: FontWeight.w600, color: c.textPrimary),
               ),
               const SizedBox(height: 6),
               Text(
                 taskHeadline(task, position: index < 0 ? null : index + 1, total: index < 0 ? null : table.length),
                 key: const ValueKey('task-headline'),
-                style: TextStyle(fontSize: 13, color: c.textSecondary),
+                style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
               ),
               const SizedBox(height: 20),
               if (task.status == Verdict.running) ...[
@@ -145,7 +146,7 @@ class _TaskView extends StatelessWidget {
                 children: [
                   Text('O que aconteceu', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 10),
-                  if (lines.isEmpty) const Muted('Ainda não houve tentativa.', size: 13),
+                  if (lines.isEmpty) const Muted('Ainda não houve tentativa.', size: TextSize.body),
                   for (final line in lines) _AttemptLine(key: ValueKey('task-attempt-${line.ordinal}'), line: line),
                 ],
               ),
@@ -158,7 +159,7 @@ class _TaskView extends StatelessWidget {
                   child: SelectionArea(
                     child: InlineMarkdown(
                       description,
-                      style: TextStyle(fontSize: 12.5, height: 1.5, color: c.textSecondary),
+                      style: TextStyle(fontSize: TextSize.body, height: 1.5, color: c.textSecondary),
                     ),
                   ),
                 ),
@@ -171,7 +172,10 @@ class _TaskView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final f in task.files)
-                        Padding(padding: const EdgeInsets.only(bottom: 4), child: Mono(f, size: 11.5)),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Mono(f, size: TextSize.label),
+                        ),
                     ],
                   ),
                 ),
@@ -185,7 +189,10 @@ class _TaskView extends StatelessWidget {
                   TextButton(
                     key: const ValueKey('task-open-run'),
                     onPressed: () => context.go(runs),
-                    child: Text('ver nas Execuções', style: TextStyle(fontSize: 12, color: c.textSecondary)),
+                    child: Text(
+                      'ver nas Execuções',
+                      style: TextStyle(fontSize: TextSize.label, color: c.textSecondary),
+                    ),
                   ),
                 ],
               ),
@@ -223,21 +230,27 @@ class _AttemptLineState extends State<_AttemptLine> {
         children: [
           Text(
             line.title,
-            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.textPrimary),
+            style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textPrimary),
           ),
           const SizedBox(height: 2),
-          Text(line.subtitle, style: TextStyle(fontSize: 12.5, color: c.textSecondary)),
+          Text(
+            line.subtitle,
+            style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+          ),
           if (line.message.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               line.message,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, height: 1.45, color: c.textPrimary),
+              style: TextStyle(fontSize: TextSize.body, height: 1.45, color: c.textPrimary),
             ),
           ],
-          if (line.location.isNotEmpty) ...[const SizedBox(height: 6), Mono(line.location, size: 11)],
-          if (line.rule.isNotEmpty) ...[const SizedBox(height: 2), Mono(line.rule, size: 11, color: c.accent)],
+          if (line.location.isNotEmpty) ...[const SizedBox(height: 6), Mono(line.location, size: TextSize.caption)],
+          if (line.rule.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Mono(line.rule, size: TextSize.caption, color: c.accent),
+          ],
           if (line.others.isNotEmpty)
             DisclosureToggle(
               key: ValueKey('task-attempt-${line.ordinal}-more'),
@@ -245,7 +258,10 @@ class _AttemptLineState extends State<_AttemptLine> {
               onTap: () => setState(() => _open = !_open),
               children: [
                 Flexible(
-                  child: Text('e mais ${line.others.length}', style: TextStyle(fontSize: 12.5, color: c.textSecondary)),
+                  child: Text(
+                    'e mais ${line.others.length}',
+                    style: TextStyle(fontSize: TextSize.body, color: c.textSecondary),
+                  ),
                 ),
               ],
             ),
@@ -256,18 +272,27 @@ class _AttemptLineState extends State<_AttemptLine> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(other.message, style: TextStyle(fontSize: 13, height: 1.45, color: c.textPrimary)),
-                    if (other.location.isNotEmpty) ...[const SizedBox(height: 4), Mono(other.location, size: 11)],
+                    Text(
+                      other.message,
+                      style: TextStyle(fontSize: TextSize.body, height: 1.45, color: c.textPrimary),
+                    ),
+                    if (other.location.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Mono(other.location, size: TextSize.caption),
+                    ],
                     if (other.rule.isNotEmpty) ...[
                       const SizedBox(height: 2),
-                      Mono(other.rule, size: 11, color: c.accent),
+                      Mono(other.rule, size: TextSize.caption, color: c.accent),
                     ],
                   ],
                 ),
               ),
           if (line.note.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(line.note, style: TextStyle(fontSize: 12.5, height: 1.45, color: c.textSecondary)),
+            Text(
+              line.note,
+              style: TextStyle(fontSize: TextSize.body, height: 1.45, color: c.textSecondary),
+            ),
           ],
         ],
       ),
@@ -308,7 +333,7 @@ class _CollapsedState extends State<_Collapsed> {
               Flexible(
                 child: Text(
                   widget.label,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.textPrimary),
+                  style: TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, color: c.textPrimary),
                 ),
               ),
             ],
@@ -393,35 +418,40 @@ class _LiveSectionState extends State<_LiveSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (stage == null)
-            const Muted('aguardando eventos da tentativa', size: 12)
+            const Muted('aguardando eventos da tentativa', size: TextSize.label)
           else
             Row(
               children: [
-                Text(stage.label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                Text(
+                  stage.label,
+                  style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w500),
+                ),
                 const SizedBox(width: 8),
-                Muted('há ${formatElapsed(DateTime.now().difference(stage.since))}', size: 12),
+                Muted('há ${formatElapsed(DateTime.now().difference(stage.since))}', size: TextSize.label),
               ],
             ),
           const SizedBox(height: 14),
           Text('Arquivos tocados até agora', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           if (widget.task.checkpoint == null)
-            const Muted('checkpoint indisponível para esta tentativa', size: 12)
+            const Muted('checkpoint indisponível para esta tentativa', size: TextSize.label)
           else if (files == null)
-            const Muted('lendo…', size: 12)
+            const Muted('lendo…', size: TextSize.label)
           else if (files.isEmpty)
-            const Muted('nenhuma mudança ainda', size: 12)
+            const Muted('nenhuma mudança ainda', size: TextSize.label)
           else
             for (final f in files)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Row(
                   children: [
-                    Expanded(child: Mono(f.path, size: 11.5, color: c.textPrimary)),
+                    Expanded(
+                      child: Mono(f.path, size: TextSize.label, color: c.textPrimary),
+                    ),
                     const SizedBox(width: 12),
-                    Mono(f.added == null ? '+?' : '+${f.added}', size: 11.5, color: c.pass),
+                    Mono(f.added == null ? '+?' : '+${f.added}', size: TextSize.label, color: c.pass),
                     const SizedBox(width: 8),
-                    Mono(f.deleted == null ? '−?' : '−${f.deleted}', size: 11.5, color: c.fail),
+                    Mono(f.deleted == null ? '−?' : '−${f.deleted}', size: TextSize.label, color: c.fail),
                   ],
                 ),
               ),

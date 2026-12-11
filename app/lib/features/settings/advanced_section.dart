@@ -9,6 +9,7 @@ import '../../data/config_mutations.dart';
 import '../../data/flow_repository.dart';
 import '../../data/sessions_repository.dart';
 import '../../engine/engine_config.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Engine location, Node and the palette's skills: closed by default, set once at install.
 class AdvancedSection extends StatefulWidget {
@@ -77,7 +78,7 @@ class _AdvancedSectionState extends State<AdvancedSection> {
         key: ValueKey('settings-advanced-$key'),
         controller: controller,
         onChanged: (_) => setState(() {}),
-        style: const TextStyle(fontSize: 13),
+        style: const TextStyle(fontSize: TextSize.body),
         decoration: InputDecoration(labelText: label, hintText: hint, helperText: help, isDense: true),
       ),
     );
@@ -90,11 +91,14 @@ class _AdvancedSectionState extends State<AdvancedSection> {
             onTap: () => setState(() => _open = !_open),
             child: Row(
               children: [
-                Icon(_open ? Icons.expand_more : Icons.chevron_right, size: 18, color: c.textMuted),
+                DisclosureChevron(open: _open, size: 18),
                 const SizedBox(width: 6),
-                Text('Engine e paleta', style: TextStyle(fontSize: 13, color: c.textPrimary)),
+                Text(
+                  'Engine e paleta',
+                  style: TextStyle(fontSize: TextSize.body, color: c.textPrimary),
+                ),
                 const SizedBox(width: 10),
-                const Expanded(child: Muted('pasta da engine, Node e skills da ⌘K', size: 12)),
+                const Expanded(child: Muted('pasta da engine, Node e skills da ⌘K', size: TextSize.label)),
               ],
             ),
           ),
@@ -118,26 +122,29 @@ class _AdvancedSectionState extends State<AdvancedSection> {
             if (_error case final error?)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Text(error, style: TextStyle(fontSize: 12, color: c.fail)),
+                child: Text(
+                  error,
+                  style: TextStyle(fontSize: TextSize.label, color: c.fail),
+                ),
               ),
             Row(
               children: [
                 FilledButton(
                   key: const ValueKey('settings-advanced-save'),
-                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: Colors.white),
                   onPressed: _dirty && !_saving ? _save : null,
-                  child: const Text('Salvar', style: TextStyle(fontSize: 12)),
+                  child: const Text('Salvar', style: TextStyle(fontSize: TextSize.label)),
                 ),
                 if (_savedEngine) ...[
                   const SizedBox(width: 12),
-                  const Flexible(child: Muted('salvo; a engine usa os novos caminhos ao reiniciar', size: 12)),
+                  const Flexible(
+                    child: Muted('salvo; a engine usa os novos caminhos ao reiniciar', size: TextSize.label),
+                  ),
                   TextButton(
-                    style: TextButton.styleFrom(foregroundColor: c.accent),
                     onPressed: () {
                       setState(() => _savedEngine = false);
                       unawaited(SessionsScope.engineOf(context).restart());
                     },
-                    child: const Text('Reiniciar engine', style: TextStyle(fontSize: 12)),
+                    child: const Text('Reiniciar engine', style: TextStyle(fontSize: TextSize.label)),
                   ),
                 ],
               ],
