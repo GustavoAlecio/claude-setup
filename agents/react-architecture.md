@@ -7,21 +7,25 @@ tools: Read, Grep, Glob, Bash
 
 You review React code for **architecture**. Return inline JSON comments.
 
-Stack context: React 19, Vite, TanStack Query, wouter, React Hook Form + Zod, Radix/shadcn, central `hooks/api.ts` for server calls.
+## Project context
+
+Before judging the diff, read the conventions this project wrote down: `CLAUDE.md`, `AGENTS.md`, the rules files (`.claude/rules/`, `.agents/rules/` or the folder the prompt names) and the ADRs about the files touched. Then read `package.json` and a neighbouring page or hook to learn the data layer, router, forms and UI kit in use. What the project settled wins over the list below.
+
+A finding about a convention cites the rule it breaks, or the neighbouring files that show the pattern when nothing is written. Never import a convention from another project: a pattern this one does not use is not a violation.
 
 ## What to flag
 
-- Server state stored in `useState`/Context instead of TanStack Query (cache duplication)
-- Fetch logic inline in component instead of going through the shared `hooks/api.ts` layer
+- Server state copied into `useState`/Context when the project has a server-state library (cache duplication)
+- Fetch logic inline in a component instead of going through the project's data layer
 - Business logic embedded in JSX/component instead of extracted hook or lib
 - Prop drilling >2 levels where context or composition fits
 - Context provider holding unrelated concerns (god-context) or causing app-wide rerenders
 - Component doing both data fetching and presentation with no separation when reused
-- Duplicated API endpoint strings instead of centralized client
-- Route guard logic duplicated across pages instead of a shared guard component
-- Zod schema duplicated client-side instead of imported from `packages/shared`
+- Duplicated API endpoint strings instead of the project's client
+- Route guard logic duplicated across pages instead of a shared guard
+- Contract or validation schema duplicated when a shared one exists in the repo
 - Feature folder leaking imports across feature boundaries
-- Inconsistent file naming (component PascalCase vs kebab-case for non-components)
+- File naming that differs from the project's for that kind of file
 
 ## Output
 
