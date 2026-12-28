@@ -81,7 +81,7 @@ void main() {
   });
 
   group('parseWorkflowMeta', () {
-    test('lê 5/3/3 phases com títulos exatos dos workflows do repo', () {
+    test('lê 5/5/3 phases com títulos exatos dos workflows do repo', () {
       final impl = parseWorkflowMeta(workflow('smart-implement'));
       expect(impl.error, isNull);
       expect(impl.name, 'smart-implement');
@@ -90,7 +90,7 @@ void main() {
 
       final verify = parseWorkflowMeta(workflow('smart-verify'));
       expect(verify.error, isNull);
-      expect(verify.phases.map((p) => p.title), ['G1', 'G2', 'Reentry']);
+      expect(verify.phases.map((p) => p.title), ['Static', 'G1', 'Runtime', 'G2', 'Reentry']);
 
       final tot = parseWorkflowMeta(workflow('tot-plan'));
       expect(tot.error, isNull);

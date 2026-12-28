@@ -21,9 +21,11 @@
     "flaky_retries": 1
   },
   "g1_task_reviewer": "flutter-architecture",
-  "g1_reviewers": ["flutter-architecture", "flutter-correctness", "dart-correctness"],
+  "g1_reviewers": ["flutter-architecture", "flutter-correctness", "dart-correctness", "sf-testing"],
   "g2_agent": "qa-flutter",
   "g2_device": "auto",
+  "g2_launch": true,
+  "g2_build_paths": ["android", "ios", "macos", "linux", "windows", "web", "pubspec.lock"],
   "rules_dir": ".claude/rules",
   "adr_dir": "docs/adr"
 }
