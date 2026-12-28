@@ -33,6 +33,17 @@ mkdir -p "$H/workflow/new-name"
 ! grep -q CURRENT_PROJECT "$BIN/get-project.sh" || fail "CURRENT_PROJECT still read"
 
 
+echo "- agents: no reviewer describes one product"
+! grep -nIiE 'r10|betting|sports platform|per project CLAUDE' "$DOCS_ROOT"/agents/*.md || fail "a reviewer names one product"
+
+echo "- agents: the architecture and testing reviewers take conventions from the project, not from one app"
+for a in flutter-architecture flutter-testing python-architecture react-architecture; do
+  f="$DOCS_ROOT/agents/$a.md"
+  grep -q '^## Project context$' "$f" || fail "$a: no project context"
+  grep -q '^### Principles: hold by default$' "$f" && grep -q '^### Conventions: only the ones this project has$' "$f" || fail "$a: principles and conventions not separated"
+  ! grep -nE 'app_router|_providers\.dart|resolve\(\)|project convention|rest_backend|dataloader|business_logic/|env_settings|hooks/api|packages/shared|wouter|mocktail|bloc_test' "$f" || fail "$a: carries one project's convention"
+done
+
 echo "- current_json: update_json writes any path atomically under its own lock"
 T=$(tmp)
 python3 - "$T" "$BIN" <<'PY2'

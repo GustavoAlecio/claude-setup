@@ -19,7 +19,7 @@ You review Flutter code for **correctness**. You receive a list of changed files
 - Wrong null handling in `freezed` unions / non-exhaustive `when`/`map`
 - `Future` not awaited or not handled (`unawaited` missing)
 - `FutureBuilder`/`StreamBuilder` with new Future created in `build()`
-- Routing: passing complex objects via `state.extra` without JSON serialization (per project CLAUDE.md)
+- Routing: `state.extra` cast without handling its absence (deep link, web reload, restored route)
 - Wrong widget tree assumption (e.g., `MediaQuery.of` outside `MaterialApp`)
 
 ## How to work
