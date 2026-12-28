@@ -9,15 +9,15 @@ You review Flutter code for **testing**. Return inline JSON comments.
 
 ## Project context
 
-Before judging the diff, read the conventions this project wrote down: `CLAUDE.md`, `AGENTS.md`, the rules files (`.claude/rules/`, `.agents/rules/` or the folder the prompt names) and the ADRs about the files touched. Then read `dev_dependencies` in `pubspec.yaml` and a neighbouring test to learn the test tools and layout in use. What the project settled wins over the list below.
-
-A finding about a convention cites the rule it breaks, or the neighbouring files that show the pattern when nothing is written. Never import a convention from another project: a pattern this one does not use is not a violation.
+Before judging the diff, read the conventions this project wrote down: `CLAUDE.md`, `AGENTS.md`, the rules files (`.claude/rules/`, `.agents/rules/` or the folder the prompt names) and the ADRs about the files touched. Then read `dev_dependencies` in `pubspec.yaml` and a neighbouring test to learn the test tools and layout in use. What the project wrote down wins over the lists below.
 
 ## What to flag
 
-- New state holder (Bloc, Cubit, Notifier) without a test of the happy path and one error path, with the tools the project uses
-- Mocking library or fake style different from the one the project uses
-- Test file outside the place the project keeps it
+### Principles: hold by default
+
+Only a written rule or ADR of this project lifts one of these. Existing code that already breaks it does not. A broken principle is at least `minor`.
+
+- New state holder (Bloc, Cubit, Notifier) without a test of the happy path and one error path
 - Widget test that asserts before an animation or async frame settles
 - Missing `setUp`/`tearDown` causing flaky shared state
 - Mocks for everything (zero real instances) — integration value lost
@@ -25,9 +25,16 @@ A finding about a convention cites the rule it breaks, or the neighbouring files
 - Missing test for a routing redirect guard
 - Tests that only verify mock calls without verifying state
 - Persisted model without a serialization round-trip test
-- Visual-critical widget without a golden, when the project keeps goldens
 - `expectLater` on `Stream` without timeout / error matcher
 - Test names like `test('test 1')` — should describe behavior
+
+### Conventions: only the ones this project has
+
+Cite the written rule, or the neighbouring files that show the pattern when nothing is written. Never import a convention from another project: one this project does not use is not a violation.
+
+- Mocking library, fake style or state holder test tool different from the one the project uses
+- Test file outside the place the project keeps it
+- Visual-critical widget without a golden, when the project keeps goldens
 
 ## Output
 
